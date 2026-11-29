@@ -418,7 +418,7 @@ async function route(request, env) {
   if(publicCollectionMatch&&request.method==="GET"){
     const collection=await env.DB.prepare("SELECT id,title,slug,description,image_key,seo_title,seo_description FROM collections WHERE slug=? AND is_active=1").bind(publicCollectionMatch[1]).first();
     if(!collection)return json({error:"Collection not found."},404);
-    const products=await env.DB.prepare("SELECT p.id,p.title,p.slug,p.description,p.price_paisa,p.compare_at_price_paisa,p.product_type,(SELECT delivery_url FROM product_images pi WHERE pi.product_id=p.id ORDER BY pi.sort_order LIMIT 1) AS image_url FROM collection_products cp JOIN products p ON p.id=cp.product_id WHERE cp.collection_id=? AND p.status='active' ORDER BY cp.sort_order,p.title").bind(collection.id).all();
+    const products=await env.DB.prepare("SELECT p.id,p.title,p.slug,p.description,p.price_paisa,p.compare_at_price_paisa,p.product_type,(SELECT delivery_url FROM product_images pi WHERE pi.product_id=p.id ORDER BY pi.sort_order,pi.id LIMIT 1) AS image_url,(SELECT json_group_array(delivery_url) FROM (SELECT delivery_url FROM product_images pi WHERE pi.product_id=p.id ORDER BY pi.sort_order,pi.id)) AS images_json FROM collection_products cp JOIN products p ON p.id=cp.product_id WHERE cp.collection_id=? AND p.status='active' ORDER BY cp.sort_order,p.title").bind(collection.id).all();
     return json({collection,products:products.results});
   }
   if (path === "/v1/products" && request.method === "GET") {
