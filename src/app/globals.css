@@ -52,3 +52,11 @@ button { cursor: pointer; }
 .admin-mini{border:1px solid #e7ddd7;border-radius:7px;background:#fff;padding:7px 9px;font-size:10px;font-weight:700;color:#725a53}
 .admin-mini:hover{background:#f8f1ed}
 .admin-mini.danger{color:#a34d42;border-color:#f0d8d1}
+
+
+/* Consistent admin button contrast */
+.admin-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#302625;color:#fff!important;padding:13px 18px;border-radius:9px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;transition:background .2s,color .2s}
+.admin-button:hover{background:#a65b55;color:#fff!important}
+.admin-button:disabled{opacity:.55;cursor:not-allowed}
+.admin-button-secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#302625;color:#fff!important;border:1px solid #302625;padding:11px 14px;border-radius:9px;font-size:10px;font-weight:700;letter-spacing:.08em;transition:background .2s,color .2s}
+.admin-button-secondary:hover{background:#a65b55;border-color:#a65b55;color:#fff!important}
