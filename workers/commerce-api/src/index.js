@@ -46,13 +46,13 @@ async function smtpSendOrderEmail(env, recipient, order, items) {
   const decoder = new TextDecoder();
   let pending = "";
   const readLine = async () => {
-    while (!pending.includes("\\n")) {
+    while (!pending.includes("\n")) {
       const part = await reader.read();
       if (part.done) throw new Error("SMTP connection closed unexpectedly.");
       pending += decoder.decode(part.value, { stream: true });
     }
-    const index = pending.indexOf("\\n");
-    const line = pending.slice(0, index).replace(/\\r$/, "");
+    const index = pending.indexOf("\n");
+    const line = pending.slice(0, index).replace(/\r$/, "");
     pending = pending.slice(index + 1);
     return line;
   };
@@ -63,17 +63,17 @@ async function smtpSendOrderEmail(env, recipient, order, items) {
     const code = Number(lines[lines.length - 1].slice(0, 3));
     if (!codes.includes(code)) throw new Error("SMTP rejected command: " + lines.join(" "));
   };
-  const command = async (value, codes) => { await writer.write(enc.encode(value + "\\r\\n")); await expect(codes); };
+  const command = async (value, codes) => { await writer.write(enc.encode(value + "\r\n")); await expect(codes); };
   try {
     await expect([220]);
     await command("EHLO zorix.fit", [250]);
     await command("AUTH LOGIN", [334]);
     await command(btoa(env.SMTP_USER), [334]);
-    await command(btoa(env.SMTP_APP_PASSWORD.replace(/\\s/g, "")), [235]);
+    await command(btoa(env.SMTP_APP_PASSWORD.replace(/\s/g, "")), [235]);
     await command("MAIL FROM:<" + env.SMTP_USER + ">", [250]);
     await command("RCPT TO:<" + recipient + ">", [250, 251]);
     await command("DATA", [354]);
-    const itemLines = items.map(item => "- " + item.product_title + " x " + item.quantity + " = Rs. " + (item.line_total_paisa / 100).toLocaleString("en-PK")).join("\\n");
+    const itemLines = items.map(item => "- " + item.product_title + " x " + item.quantity + " = Rs. " + (item.line_total_paisa / 100).toLocaleString("en-PK")).join("\n");
     const address = [order.shipping_address.city, order.shipping_address.province, order.shipping_address.postalCode].filter(Boolean).join(", ");
     const message = [
       "New ZORIX COD order: " + order.order_number,
@@ -91,8 +91,8 @@ async function smtpSendOrderEmail(env, recipient, order, items) {
       "Total: Rs. " + (order.total_paisa / 100).toLocaleString("en-PK"),
       "Payment: Cash on Delivery",
       "Note: " + (order.customer_note || "—")
-    ].join("\\n");
-    const encoded = b64(enc.encode(message)).match(/.{1,76}/g).join("\\r\\n");
+    ].join("\n");
+    const encoded = b64(enc.encode(message)).match(/.{1,76}/g).join("\r\n");
     const mail = [
       "From: ZORIX Orders <" + env.SMTP_USER + ">",
       "To: " + recipient,
@@ -103,8 +103,8 @@ async function smtpSendOrderEmail(env, recipient, order, items) {
       "",
       encoded,
       "."
-    ].join("\\r\\n");
-    await writer.write(enc.encode(mail + "\\r\\n"));
+    ].join("\r\n");
+    await writer.write(enc.encode(mail + "\r\n"));
     await expect([250]);
     await command("QUIT", [221]);
   } finally {
