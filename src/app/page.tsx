@@ -23,7 +23,7 @@ function Header() {
           </nav>
           <button aria-label="Open menu" className="md:hidden"><Menu size={21}/></button>
           <a href="#" className="absolute left-1/2 -translate-x-1/2 text-[27px] font-black tracking-[.2em]">ZORIX<span className="text-[#a65c45]">.</span></a>
-          <div className="flex items-center gap-5"><button aria-label="Search"><Search size={19} strokeWidth={1.5}/></button><button aria-label="Account" className="hidden sm:block"><UserRound size={19} strokeWidth={1.5}/></button><button aria-label="Shopping bag" className="relative"><ShoppingBag size={19} strokeWidth={1.5}/><span className="absolute -right-2 -top-2 flex h-4 w-4 items-center justify-center rounded-full bg-[#a65c45] text-[9px] text-white">0</span></button></div>
+          <div className="flex items-center gap-5"><button aria-label="Search"><Search size={19} strokeWidth={1.5}/></button><button aria-label="Account" className="hidden sm:block"><UserRound size={19} strokeWidth={1.5}/></button><a aria-label="Checkout" href="/checkout" className="relative"><ShoppingBag size={19} strokeWidth={1.5}/></a></div>
         </div>
       </header>
     </>
