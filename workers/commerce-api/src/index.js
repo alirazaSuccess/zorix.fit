@@ -175,21 +175,25 @@ async function route(request, env) {
     const orderId = crypto.randomUUID();
     const orderNumber = "ZR-" + new Date().toISOString().slice(2,10).replace(/-/g,"") + "-" + random(4).slice(0,6).toUpperCase();
     const shippingAddress = { address, city, province, postalCode };
+    if (items.length !== 1) return json({ error: "Please place one product selection per checkout." }, 400);
+    const trackedItem = items[0].track_inventory ? items[0] : null;
+    if (trackedItem) {
+      const stock = await env.DB.prepare("UPDATE products SET inventory_quantity=inventory_quantity-?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND inventory_quantity>=?")
+        .bind(trackedItem.quantity,trackedItem.product_id,trackedItem.quantity).run();
+      if (stock.meta.changes !== 1) return json({ error: "Stock changed while placing your order. Please refresh and try again." }, 409);
+    }
     const statements = [
       env.DB.prepare("INSERT INTO orders (id,order_number,customer_name,customer_email,customer_phone,shipping_address_json,payment_method,payment_status,status,subtotal_paisa,shipping_paisa,discount_paisa,total_paisa,customer_note) VALUES (?,?,?,?,?,?,'cod','pending','pending',?,?,0,?,?)")
         .bind(orderId,orderNumber,name,email,phone,JSON.stringify(shippingAddress),subtotal,shipping,total,note),
       ...items.map(item => env.DB.prepare("INSERT INTO order_items (id,order_id,product_id,product_title,sku,variant_title,quantity,unit_price_paisa,line_total_paisa) VALUES (?,?,?,?,?,?,?,?,?)")
         .bind(crypto.randomUUID(),orderId,item.product_id,item.product_title,item.sku,item.variant_title,item.quantity,item.unit_price_paisa,item.line_total_paisa)),
       env.DB.prepare("INSERT INTO order_status_events (id,order_id,from_status,to_status,note) VALUES (?, ?, NULL, 'pending', 'Order placed through storefront')").bind(crypto.randomUUID(),orderId),
-      env.DB.prepare("INSERT INTO analytics_events (id,event_name,path,order_id,metadata_json) VALUES (?, 'purchase', '/checkout', ?, ?)").bind(crypto.randomUUID(),orderId,JSON.stringify({orderNumber,totalPaisa:total})),
-      ...items.filter(item => item.track_inventory).map(item => env.DB.prepare("UPDATE products SET inventory_quantity=inventory_quantity-?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND inventory_quantity>=?")
-        .bind(item.quantity,item.product_id,item.quantity))
+      env.DB.prepare("INSERT INTO analytics_events (id,event_name,path,order_id,metadata_json) VALUES (?, 'purchase', '/checkout', ?, ?)").bind(crypto.randomUUID(),orderId,JSON.stringify({orderNumber,totalPaisa:total}))
     ];
     try {
-      const results = await env.DB.batch(statements);
-      const stockResults = results.slice(4);
-      if (stockResults.some(result => result.meta.changes !== 1)) return json({ error: "Stock changed while placing your order. Please refresh and try again." }, 409);
+      await env.DB.batch(statements);
     } catch (error) {
+      if (trackedItem) await env.DB.prepare("UPDATE products SET inventory_quantity=inventory_quantity+?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(trackedItem.quantity,trackedItem.product_id).run().catch(()=>{});
       console.error("Order creation failed:", error);
       return json({ error: "Your order could not be saved. Please try again." }, 500);
     }
@@ -519,7 +523,7 @@ async function route(request, env) {
   if(imageIdMatch&&request.method==="DELETE"){const r=await env.DB.prepare("DELETE FROM product_images WHERE id=?").bind(imageIdMatch[1]).run();return r.meta.changes?json({ok:true}):json({error:"Product image not found."},404);}
   if(path==="/v1/admin/settings"&&request.method==="GET"){
     const result=await env.DB.prepare("SELECT key,value FROM store_settings ORDER BY key").all().catch(()=>({results:[]}));
-    return json({data:Object.fromEntries(result.results.map(row=>[row.key,row.value]))});
+    return json({data:Object.fromEntries(result.results.map(row=>[row.key,row.value])),smtpConfigured:Boolean(env.SMTP_USER&&env.SMTP_APP_PASSWORD)});
   }
   if(path==="/v1/admin/settings"&&request.method==="PATCH"){
     const data=await body(request);
