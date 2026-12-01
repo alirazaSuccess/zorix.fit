@@ -2,6 +2,7 @@
 import Link from "next/link";
 import {useState} from "react";
 import {ChevronLeft,ChevronRight} from "lucide-react";
+import {QuickAddButton} from "@/components/quick-add-button";
 export function CollectionProductCard({product}:{product:any}){
  const images:string[]=(Array.isArray(product.images)?product.images:[]).filter((x:string)=>typeof x==="string"&&x.length);
  const list=images.length?images:product.image_url?[product.image_url]:[];
@@ -20,5 +21,6 @@ export function CollectionProductCard({product}:{product:any}){
    <h3 className="text-sm font-semibold">{product.title}</h3>
    <p className="mt-1 text-xs text-[#76635e]">Rs. {Math.round((product.price_paisa||0)/100).toLocaleString("en-PK")}</p>
   </Link>
+  <QuickAddButton product={{id:product.id,title:product.title,slug:product.slug,price_paisa:product.price_paisa,image_url:list[0]||product.image_url}}/>
  </article>;
 }
