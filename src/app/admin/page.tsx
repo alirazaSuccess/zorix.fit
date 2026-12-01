@@ -27,6 +27,7 @@ export default function AdminPage() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [recipient, setRecipient] = useState("");
+  const [emailConfigured, setEmailConfigured] = useState(false);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -49,6 +50,7 @@ export default function AdminPage() {
       setStats(overview.stats);
       setOrders(orderData.data || []);
       setRecipient(settingData.data?.order_notification_email || "");
+      setEmailConfigured(Boolean(settingData.emailConfigured));
     } catch (e) { setError(e instanceof Error ? e.message : "Could not load dashboard"); }
   }, [admin]);
 
@@ -149,7 +151,7 @@ export default function AdminPage() {
         ) : section === "Orders" ? (
           <div className="admin-content"><div className="admin-panel"><div className="admin-panel-head"><div><h3>All orders</h3><p>Review and update customer orders</p></div><span className="admin-count">{orders.length} orders</span></div><div className="admin-search"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search order, customer or phone"/></div><OrderTable rows={visibleOrders} onOpen={openOrder}/></div></div>
         ) : section === "Settings" ? (
-          <div className="admin-content"><div className="admin-settings-intro"><div className="admin-setting-icon"><Mail size={22}/></div><div><h2>Email notifications</h2><p>Choose where new COD order notifications should arrive.</p></div></div><form className="admin-panel admin-settings-form" onSubmit={saveSettings}><div className="admin-kicker">ORDER ALERTS</div><h3>New order notification email</h3><p>Whenever a customer places a Cash on Delivery order, ZORIX will send the complete order details to this address.</p><label>Receiving email address<input type="email" placeholder="you@example.com" value={recipient} onChange={e=>{setRecipient(e.target.value);setSaved(false);}} required/></label><div className="admin-info"><Bell size={17}/><span>This is the receiving address only. Your Gmail sender credentials stay private on the server and are never shown here.</span></div><div className="admin-settings-footer">{saved && <span className="admin-saved"><Check size={15}/> Settings saved</span>}<button className="admin-primary" disabled={busy}>{busy ? "Saving…" : "Save notification settings"} <ArrowUpRight size={15}/></button></div></form></div>
+          <div className="admin-content"><div className="admin-settings-intro"><div className="admin-setting-icon"><Mail size={22}/></div><div><h2>Email notifications</h2><p>Choose where new COD order notifications should arrive.</p></div></div><form className="admin-panel admin-settings-form" onSubmit={saveSettings}><div className="admin-kicker">ORDER ALERTS</div><h3>New order notification email</h3><p>Whenever a customer places a Cash on Delivery order, ZORIX will send the complete order details to this address.</p><label>Receiving email address<input type="email" placeholder="you@example.com" value={recipient} onChange={e=>{setRecipient(e.target.value);setSaved(false);}} required/></label><div className="admin-info"><Bell size={17}/><span>{emailConfigured ? "Gmail sender is configured. New COD orders will be emailed to the receiving address above." : "Receiving address is saved here. Gmail sender credentials still need to be added as Cloudflare Worker secrets (SMTP_USER and SMTP_APP_PASSWORD); Vercel environment variables are not shared with the Worker."}</span></div><div className="admin-settings-footer">{saved && <span className="admin-saved"><Check size={15}/> Settings saved</span>}<button className="admin-primary" disabled={busy}>{busy ? "Saving…" : "Save notification settings"} <ArrowUpRight size={15}/></button></div></form></div>
         ) : (
           <div className="admin-content"><div className="admin-panel"><h3>Product catalogue</h3><p>Product management API is connected. Product editing workspace is the next module.</p><button className="admin-primary" onClick={()=>setSection("Overview")}>Back to overview</button></div></div>
         )}
