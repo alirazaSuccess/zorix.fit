@@ -1,0 +1,36 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, ArrowRight, CheckCircle2, LoaderCircle, ShieldCheck, ShoppingBag } from "lucide-react";
+import Link from "next/link";
+
+type Product = { id: string; title: string; slug: string; price_paisa: number; image_url?: string | null };
+const money = (p: number) => "Rs. " + (p / 100).toLocaleString("en-PK", { maximumFractionDigits: 0 });
+
+export default function CheckoutPage() {
+  const [products,setProducts] = useState<Product[]>([]);
+  const [productId,setProductId] = useState("");
+  const [quantity,setQuantity] = useState(1);
+  const [loading,setLoading] = useState(true);
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState("");
+  const [placed,setPlaced] = useState<{orderNumber:string,totalPaisa:number}|null>(null);
+  const [form,setForm] = useState({customerName:"",customerPhone:"",customerEmail:"",address:"",city:"",province:"",postalCode:"",customerNote:""});
+  const product = useMemo(()=>products.find(p=>p.id===productId),[products,productId]);
+
+  useEffect(()=>{fetch("/api/commerce/v1/products?limit=48",{cache:"no-store"}).then(r=>r.json()).then(d=>{const rows=d.data||[];setProducts(rows);if(rows[0])setProductId(rows[0].id);}).catch(()=>setError("Products could not be loaded. Please refresh the page.")).finally(()=>setLoading(false));},[]);
+  function change(key:string,value:string){setForm(old=>({...old,[key]:value}));}
+  async function submit(event:React.FormEvent){
+    event.preventDefault();if(!product)return;setBusy(true);setError("");
+    try{
+      const response=await fetch("/api/commerce/v1/checkout/orders",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...form,items:[{productId:product.id,quantity}]})});
+      const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not place order.");
+      setPlaced({orderNumber:data.orderNumber,totalPaisa:data.totalPaisa});
+    }catch(e){setError(e instanceof Error?e.message:"Order could not be placed.");}
+    finally{setBusy(false);}
+  }
+
+  if(placed)return <main className="checkout-page"><div className="checkout-card checkout-success"><CheckCircle2 size={48}/><div className="checkout-eyebrow">ORDER RECEIVED</div><h1>Thank you for your order.</h1><p>Your Cash on Delivery order has been saved successfully.</p><div className="checkout-order-number">Order #{placed.orderNumber}</div><strong>{money(placed.totalPaisa)}</strong><p className="checkout-small">Our team will contact you to confirm your delivery details.</p><Link href="/" className="checkout-submit">Continue shopping <ArrowRight size={16}/></Link></div></main>;
+
+  return <main className="checkout-page"><div className="checkout-top"><Link href="/" className="checkout-back"><ArrowLeft size={16}/> Back to store</Link><Link href="/" className="checkout-logo">ZORIX<span>.</span></Link><span className="checkout-secure"><ShieldCheck size={15}/> Secure checkout</span></div><div className="checkout-layout"><section className="checkout-main"><div className="checkout-eyebrow">ALMOST YOURS</div><h1>Complete your order.</h1><p className="checkout-subtitle">Add your delivery details. Pay when your order arrives.</p><form onSubmit={submit} className="checkout-form"><div className="checkout-section-title"><span>01</span><h2>Your details</h2></div><div className="checkout-fields"><label>Full name<input required value={form.customerName} onChange={e=>change("customerName",e.target.value)} placeholder="Your full name"/></label><label>Phone number<input required type="tel" value={form.customerPhone} onChange={e=>change("customerPhone",e.target.value)} placeholder="03XX XXXXXXX"/></label><label className="checkout-full">Email address <small>(optional)</small><input type="email" value={form.customerEmail} onChange={e=>change("customerEmail",e.target.value)} placeholder="you@example.com"/></label></div><div className="checkout-section-title"><span>02</span><h2>Delivery address</h2></div><div className="checkout-fields"><label className="checkout-full">Street address<input required value={form.address} onChange={e=>change("address",e.target.value)} placeholder="House, street, area"/></label><label>City<input required value={form.city} onChange={e=>change("city",e.target.value)} placeholder="Karachi"/></label><label>Province<input value={form.province} onChange={e=>change("province",e.target.value)} placeholder="Sindh"/></label><label className="checkout-full">Postal code <small>(optional)</small><input value={form.postalCode} onChange={e=>change("postalCode",e.target.value)} placeholder="Postal code"/></label><label className="checkout-full">Order note <small>(optional)</small><textarea rows={3} value={form.customerNote} onChange={e=>change("customerNote",e.target.value)} placeholder="Any delivery instructions?"/></label></div><div className="checkout-section-title"><span>03</span><h2>Payment method</h2></div><div className="checkout-cod"><span className="checkout-cod-icon"><ShoppingBag size={18}/></span><div><strong>Cash on Delivery</strong><p>Pay in cash when your parcel is delivered.</p></div><CheckCircle2 size={18}/></div>{error&&<div className="checkout-error">{error}</div>}<button className="checkout-submit" disabled={busy||loading||!product}>{busy?<><LoaderCircle className="animate-spin" size={16}/> Placing order…</>:<>Place order <ArrowRight size={16}/></>}</button><p className="checkout-privacy">Your information is used only to process and deliver your order.</p></form></section><aside className="checkout-summary"><div className="checkout-eyebrow">YOUR SELECTION</div><h2>Order summary</h2>{loading?<p>Loading products…</p>:products.length===0?<p>No active products are available yet.</p>:<><label className="checkout-product-label">Choose product<select value={productId} onChange={e=>setProductId(e.target.value)}>{products.map(p=><option value={p.id} key={p.id}>{p.title} — {money(p.price_paisa)}</option>)}</select></label><div className="checkout-product-preview">{product?.image_url?<img src={product.image_url} alt={product.title}/>:<div className="checkout-image-placeholder"><ShoppingBag/></div>}<div><strong>{product?.title}</strong><span>{product?money(product.price_paisa):""}</span></div></div><div className="checkout-quantity"><span>Quantity</span><div><button type="button" onClick={()=>setQuantity(q=>Math.max(1,q-1))}>−</button><strong>{quantity}</strong><button type="button" onClick={()=>setQuantity(q=>Math.min(20,q+1))}>+</button></div></div><div className="checkout-total"><span>Subtotal</span><strong>{product?money(product.price_paisa*quantity):"—"}</strong></div><div className="checkout-total"><span>Shipping</span><strong>Calculated at order</strong></div><div className="checkout-grand"><span>Cash on delivery</span><strong>{product?money(product.price_paisa*quantity):"—"} + shipping</strong></div></>}<div className="checkout-summary-note"><ShieldCheck size={16}/> Secure ordering · Cash on Delivery</div></aside></div><footer className="checkout-footer">© {new Date().getFullYear()} ZORIX · Comfort. Confidence. Everyday.</footer></main>;
+}
