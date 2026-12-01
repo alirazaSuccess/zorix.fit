@@ -1,3 +1,4 @@
+import { connect } from "cloudflare:sockets";
 const SESSION_COOKIE = "zorix_admin_session";
 const SESSION_DAYS = 7;
 const ITERATIONS = 100000;
@@ -36,6 +37,83 @@ const cookie = (request) => (request.headers.get("cookie") || "").split(";").map
 const setCookie = (value, maxAge) => `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
 const validEmail = (email) => typeof email === "string" && email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 const body = async (request) => request.json().catch(() => ({}));
+async function smtpSendOrderEmail(env, recipient, order, items) {
+  if (!env.SMTP_USER || !env.SMTP_APP_PASSWORD) throw new Error("SMTP secrets are not configured on the Cloudflare Worker.");
+  if (!validEmail(recipient)) throw new Error("Order notification email is not configured in Store Settings.");
+  const socket = connect({ hostname: "smtp.gmail.com", port: 465 }, { secureTransport: "on" });
+  const reader = socket.readable.getReader();
+  const writer = socket.writable.getWriter();
+  const decoder = new TextDecoder();
+  let pending = "";
+  const readLine = async () => {
+    while (!pending.includes("\\n")) {
+      const part = await reader.read();
+      if (part.done) throw new Error("SMTP connection closed unexpectedly.");
+      pending += decoder.decode(part.value, { stream: true });
+    }
+    const index = pending.indexOf("\\n");
+    const line = pending.slice(0, index).replace(/\\r$/, "");
+    pending = pending.slice(index + 1);
+    return line;
+  };
+  const expect = async (codes) => {
+    let line = await readLine();
+    const lines = [line];
+    while (line.length >= 4 && line[3] === "-") { line = await readLine(); lines.push(line); }
+    const code = Number(lines[lines.length - 1].slice(0, 3));
+    if (!codes.includes(code)) throw new Error("SMTP rejected command: " + lines.join(" "));
+  };
+  const command = async (value, codes) => { await writer.write(enc.encode(value + "\\r\\n")); await expect(codes); };
+  try {
+    await expect([220]);
+    await command("EHLO zorix.fit", [250]);
+    await command("AUTH LOGIN", [334]);
+    await command(btoa(env.SMTP_USER), [334]);
+    await command(btoa(env.SMTP_APP_PASSWORD.replace(/\\s/g, "")), [235]);
+    await command("MAIL FROM:<" + env.SMTP_USER + ">", [250]);
+    await command("RCPT TO:<" + recipient + ">", [250, 251]);
+    await command("DATA", [354]);
+    const itemLines = items.map(item => "- " + item.product_title + " x " + item.quantity + " = Rs. " + (item.line_total_paisa / 100).toLocaleString("en-PK")).join("\\n");
+    const address = [order.shipping_address.city, order.shipping_address.province, order.shipping_address.postalCode].filter(Boolean).join(", ");
+    const message = [
+      "New ZORIX COD order: " + order.order_number,
+      "",
+      "Customer: " + order.customer_name,
+      "Phone: " + order.customer_phone,
+      "Email: " + (order.customer_email || "Not provided"),
+      "Address: " + order.shipping_address.address + ", " + address,
+      "",
+      "Items:",
+      itemLines,
+      "",
+      "Subtotal: Rs. " + (order.subtotal_paisa / 100).toLocaleString("en-PK"),
+      "Shipping: Rs. " + (order.shipping_paisa / 100).toLocaleString("en-PK"),
+      "Total: Rs. " + (order.total_paisa / 100).toLocaleString("en-PK"),
+      "Payment: Cash on Delivery",
+      "Note: " + (order.customer_note || "—")
+    ].join("\\n");
+    const encoded = b64(enc.encode(message)).match(/.{1,76}/g).join("\\r\\n");
+    const mail = [
+      "From: ZORIX Orders <" + env.SMTP_USER + ">",
+      "To: " + recipient,
+      "Subject: New COD order " + order.order_number,
+      "MIME-Version: 1.0",
+      "Content-Type: text/plain; charset=UTF-8",
+      "Content-Transfer-Encoding: base64",
+      "",
+      encoded,
+      "."
+    ].join("\\r\\n");
+    await writer.write(enc.encode(mail + "\\r\\n"));
+    await expect([250]);
+    await command("QUIT", [221]);
+  } finally {
+    try { await writer.close(); } catch {}
+    try { await reader.cancel(); } catch {}
+    try { socket.close(); } catch {}
+  }
+}
+
 async function adminFor(request, env) {
   const token = cookie(request);
   if (!token) return null;
@@ -58,6 +136,74 @@ async function route(request, env) {
       env.DB.prepare("SELECT title,slug FROM content_pages WHERE status='published' ORDER BY title").all()
     ]);
     return json({settings:Object.fromEntries(settings.results.map(x=>[x.key,x.value])),collections:collections.results,pages:pages.results});
+  }
+
+  if (path === "/v1/checkout/orders" && request.method === "POST") {
+    const data = await body(request);
+    const name = typeof data.customerName === "string" ? data.customerName.trim().slice(0,120) : "";
+    const phone = typeof data.customerPhone === "string" ? data.customerPhone.trim().slice(0,30) : "";
+    const email = typeof data.customerEmail === "string" && data.customerEmail.trim() ? data.customerEmail.trim().toLowerCase() : null;
+    const address = typeof data.address === "string" ? data.address.trim().slice(0,500) : "";
+    const city = typeof data.city === "string" ? data.city.trim().slice(0,100) : "";
+    const province = typeof data.province === "string" ? data.province.trim().slice(0,100) : "";
+    const postalCode = typeof data.postalCode === "string" ? data.postalCode.trim().slice(0,30) : "";
+    const note = typeof data.customerNote === "string" ? data.customerNote.trim().slice(0,1000) : "";
+    if (!name || phone.length < 7 || !address || !city || !province) return json({ error: "Please provide your name, valid phone, full address, city and province." }, 400);
+    if (email && !validEmail(email)) return json({ error: "Enter a valid email address." }, 400);
+    if (!Array.isArray(data.items) || !data.items.length || data.items.length > 10) return json({ error: "Choose at least one product." }, 400);
+    const settingsResult = await env.DB.prepare("SELECT key,value FROM store_settings WHERE key IN ('shipping_fee_paisa','cod_enabled','order_notification_email')").all();
+    const settings = Object.fromEntries(settingsResult.results.map(row => [row.key, row.value]));
+    if (settings.cod_enabled === "false") return json({ error: "Cash on Delivery is currently unavailable." }, 400);
+    const items = [];
+    let subtotal = 0;
+    for (const input of data.items) {
+      const productId = typeof input.productId === "string" ? input.productId : "";
+      const quantity = Math.floor(Number(input.quantity));
+      if (!productId || !Number.isInteger(quantity) || quantity < 1 || quantity > 20) return json({ error: "Invalid product or quantity." }, 400);
+      const product = await env.DB.prepare("SELECT id,title,sku,price_paisa,track_inventory,inventory_quantity FROM products WHERE id=? AND status='active'").bind(productId).first();
+      if (!product) return json({ error: "A selected product is no longer available." }, 409);
+      if (product.track_inventory && product.inventory_quantity < quantity) return json({ error: "Insufficient stock for " + product.title + "." }, 409);
+      const unitPrice = Number(product.price_paisa) || 0;
+      const lineTotal = unitPrice * quantity;
+      if (!Number.isSafeInteger(lineTotal) || lineTotal < 0) return json({ error: "Invalid product price." }, 400);
+      subtotal += lineTotal;
+      items.push({ product_id: product.id, product_title: product.title, sku: product.sku, variant_title: "", quantity, unit_price_paisa: unitPrice, line_total_paisa: lineTotal, track_inventory: Boolean(product.track_inventory) });
+    }
+    const shipping = Math.max(0, Math.floor(Number(settings.shipping_fee_paisa) || 0));
+    const total = subtotal + shipping;
+    if (!Number.isSafeInteger(total)) return json({ error: "Order total is invalid." }, 400);
+    const orderId = crypto.randomUUID();
+    const orderNumber = "ZR-" + new Date().toISOString().slice(2,10).replace(/-/g,"") + "-" + random(4).slice(0,6).toUpperCase();
+    const shippingAddress = { address, city, province, postalCode };
+    const statements = [
+      env.DB.prepare("INSERT INTO orders (id,order_number,customer_name,customer_email,customer_phone,shipping_address_json,payment_method,payment_status,status,subtotal_paisa,shipping_paisa,discount_paisa,total_paisa,customer_note) VALUES (?,?,?,?,?,?,'cod','pending','pending',?,?,0,?,?)")
+        .bind(orderId,orderNumber,name,email,phone,JSON.stringify(shippingAddress),subtotal,shipping,total,note),
+      ...items.map(item => env.DB.prepare("INSERT INTO order_items (id,order_id,product_id,product_title,sku,variant_title,quantity,unit_price_paisa,line_total_paisa) VALUES (?,?,?,?,?,?,?,?,?)")
+        .bind(crypto.randomUUID(),orderId,item.product_id,item.product_title,item.sku,item.variant_title,item.quantity,item.unit_price_paisa,item.line_total_paisa)),
+      env.DB.prepare("INSERT INTO order_status_events (id,order_id,from_status,to_status,note) VALUES (?, ?, NULL, 'pending', 'Order placed through storefront')").bind(crypto.randomUUID(),orderId),
+      env.DB.prepare("INSERT INTO analytics_events (id,event_name,path,order_id,metadata_json) VALUES (?, 'purchase', '/checkout', ?, ?)").bind(crypto.randomUUID(),orderId,JSON.stringify({orderNumber,totalPaisa:total})),
+      ...items.filter(item => item.track_inventory).map(item => env.DB.prepare("UPDATE products SET inventory_quantity=inventory_quantity-?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND inventory_quantity>=?")
+        .bind(item.quantity,item.product_id,item.quantity))
+    ];
+    try {
+      const results = await env.DB.batch(statements);
+      const stockResults = results.slice(4);
+      if (stockResults.some(result => result.meta.changes !== 1)) return json({ error: "Stock changed while placing your order. Please refresh and try again." }, 409);
+    } catch (error) {
+      console.error("Order creation failed:", error);
+      return json({ error: "Your order could not be saved. Please try again." }, 500);
+    }
+    const order = { order_number: orderNumber, customer_name: name, customer_email: email, customer_phone: phone, shipping_address: shippingAddress, customer_note: note, subtotal_paisa: subtotal, shipping_paisa: shipping, total_paisa: total };
+    let notificationSent = false, notificationError = "";
+    try {
+      if (!settings.order_notification_email) throw new Error("Add an Order notification email in Admin → Store settings.");
+      await smtpSendOrderEmail(env, settings.order_notification_email, order, items);
+      notificationSent = true;
+    } catch (error) {
+      notificationError = String(error?.message || error).slice(0, 300);
+      console.error("Order notification failed:", notificationError);
+    }
+    return json({ ok: true, orderNumber, totalPaisa: total, notificationSent, ...(notificationError ? { notificationError } : {}) }, 201);
   }
   const publicAdminPaths = new Set(["/v1/admin/setup-status", "/v1/admin/setup", "/v1/admin/login", "/v1/admin/logout"]);
   const admin = path.startsWith("/v1/admin/") && !publicAdminPaths.has(path) ? await adminFor(request, env) : null;
