@@ -131,7 +131,7 @@ async function route(request, env) {
   }
   if(path==="/v1/storefront/navigation"&&request.method==="GET"){
     const [settings,collections,pages]=await Promise.all([
-      env.DB.prepare("SELECT key,value FROM store_settings WHERE key IN ('header_announcement','header_logo','header_links_json','header_show_search','header_show_account','header_show_cart','header_shop_label','header_pages_label','header_collections_label','header_home_link','contact_phone')").all().catch(()=>({results:[]})),
+      env.DB.prepare("SELECT key,value FROM store_settings WHERE key IN ('header_announcement','header_logo','header_links_json','header_show_search','header_show_account','header_show_cart','header_shop_label','header_pages_label','header_collections_label','header_home_link','contact_phone','whatsapp_country_code','whatsapp_number')").all().catch(()=>({results:[]})),
       env.DB.prepare("SELECT title,slug,description FROM collections WHERE is_active=1 ORDER BY sort_order,title").all(),
       env.DB.prepare("SELECT title,slug FROM content_pages WHERE status='published' ORDER BY title").all()
     ]);
