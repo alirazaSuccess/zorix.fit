@@ -135,7 +135,7 @@ async function route(request, env) {
       env.DB.prepare("SELECT title,slug,description FROM collections WHERE is_active=1 ORDER BY sort_order,title").all(),
       env.DB.prepare("SELECT title,slug FROM content_pages WHERE status='published' ORDER BY title").all()
     ]);
-    return json({settings:Object.fromEntries(settings.results.map(x=>[x.key,x.value])),collections:collections.results,pages:pages.results});
+    const config=Object.fromEntries(settings.results.map(x=>[x.key,x.value]));const waCode=String(config.whatsapp_country_code||"").replace(/\D/g,"");const waNumber=String(config.whatsapp_number||"").replace(/\D/g,"");config.contact_phone=waCode&&waNumber?waCode+waNumber:String(config.contact_phone||"");return json({settings:config,collections:collections.results,pages:pages.results});
   }
 
   if (path === "/v1/checkout/orders" && request.method === "POST") {
@@ -265,12 +265,12 @@ async function route(request, env) {
     const admin = await adminFor(request,env);
     if (!admin) return json({error:"Unauthorised"},401);
     const [orders,products,customers,sales,lowStock,recent] = await Promise.all([
-      env.DB.prepare("SELECT COUNT(*) AS total FROM orders").first(),
+      env.DB.prepare("SELECT COUNT(*) AS total FROM orders WHERE status != 'deleted'").first(),
       env.DB.prepare("SELECT COUNT(*) AS total FROM products WHERE status='active'").first(),
-      env.DB.prepare("SELECT COUNT(DISTINCT customer_phone) AS total FROM orders").first(),
-      env.DB.prepare("SELECT COALESCE(SUM(total_paisa),0) AS total FROM orders WHERE status NOT IN ('cancelled','returned')").first(),
+      env.DB.prepare("SELECT COUNT(DISTINCT customer_phone) AS total FROM orders WHERE status != 'deleted'").first(),
+      env.DB.prepare("SELECT COALESCE(SUM(total_paisa),0) AS total FROM orders WHERE status NOT IN ('cancelled','returned','deleted')").first(),
       env.DB.prepare("SELECT COUNT(*) AS total FROM products WHERE status='active' AND track_inventory=1 AND inventory_quantity<=5").first(),
-      env.DB.prepare("SELECT id,order_number,customer_name,total_paisa,status,created_at FROM orders ORDER BY created_at DESC LIMIT 6").all()
+      env.DB.prepare("SELECT id,order_number,customer_name,total_paisa,status,created_at FROM orders WHERE status != 'deleted' ORDER BY created_at DESC LIMIT 6").all()
     ]);
     return json({stats:{orders:orders?.total||0,products:products?.total||0,customers:customers?.total||0,revenuePaisa:sales?.total||0,lowStock:lowStock?.total||0},recentOrders:recent.results});
   }
@@ -345,13 +345,14 @@ async function route(request, env) {
   if(collectionMatch&&request.method==="DELETE"){const existing=await env.DB.prepare("SELECT id,title FROM collections WHERE id=?").bind(collectionMatch[1]).first();if(!existing)return json({error:"Collection not found."},404);await env.DB.prepare("DELETE FROM collections WHERE id=?").bind(collectionMatch[1]).run();await env.DB.prepare("INSERT INTO admin_audit_logs (id,admin_id,action,entity_type,entity_id,details_json) VALUES (?,?,'delete','collection',?,?)").bind(crypto.randomUUID(),admin.id,collectionMatch[1],JSON.stringify({title:existing.title})).run();return json({ok:true});}
   if(path==="/v1/admin/orders"&&request.method==="GET"){
     const status=url.searchParams.get("status"), q=url.searchParams.get("q");
-    let sql="SELECT id,order_number,customer_name,customer_phone,status,payment_status,total_paisa,created_at FROM orders",where=[],values=[];
+    let sql="SELECT id,order_number,customer_name,customer_phone,status,payment_status,total_paisa,created_at FROM orders",where=["status != 'deleted'"],values=[];
     if(status){where.push("status=?");values.push(status);}
     if(q){where.push("(order_number LIKE ? OR customer_name LIKE ? OR customer_phone LIKE ?)");values.push("%"+q+"%","%"+q+"%","%"+q+"%");}
     if(where.length)sql+=" WHERE "+where.join(" AND ");
     const result=await env.DB.prepare(sql+" ORDER BY created_at DESC LIMIT 200").bind(...values).all();
     return json({data:result.results});
   }
+  if(path==="/v1/admin/orders"&&request.method==="DELETE"){const d=await body(request),id=typeof d.id==="string"?d.id:"";if(!id)return json({error:"Order id is required."},400);const result=await env.DB.prepare("UPDATE orders SET status='deleted',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status != 'deleted'").bind(id).run();if(!result.meta.changes)return json({error:"Order not found or already deleted."},404);await env.DB.prepare("INSERT INTO admin_audit_logs (id,admin_id,action,entity_type,entity_id,details_json) VALUES (?, ?, 'delete', 'order', ?, ?)").bind(crypto.randomUUID(),admin.id,id,JSON.stringify({softDelete:true})).run();return json({ok:true});}
   if(path==="/v1/admin/orders"&&request.method==="PATCH"){
     const data=await body(request), id=typeof data.id==="string"?data.id:"", status=typeof data.status==="string"?data.status:"";
     const allowed=["pending","confirmed","processing","shipped","delivered","cancelled","returned"];
