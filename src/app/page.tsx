@@ -43,6 +43,8 @@ export default async function HomePage() {
   const heroSection=cmsSections.find((section:any)=>section.section_type==="hero");
   const collectionSection=cmsSections.find((section:any)=>section.section_type==="collection_grid");
   const featuredSection=cmsSections.find((section:any)=>section.section_type==="featured_products");
+  const editorialSection=cmsSections.find((section:any)=>section.section_type==="editorial");
+  const newsletterSection=cmsSections.find((section:any)=>section.section_type==="newsletter");
   const bannerSections=cmsSections.filter((section:any)=>section.section_type==="banner"&&section.is_visible);
   const heroImage=heroSection?.settings?.image_url||"https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=2200&q=90";
   return <main>
