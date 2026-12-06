@@ -6,6 +6,7 @@ type NavData={settings?:Record<string,string>;collections?:{title:string;slug:st
 export function SiteHeader(){
  const [menuOpen,setMenuOpen]=useState(false),[shopOpen,setShopOpen]=useState(false),[pagesOpen,setPagesOpen]=useState(false),[nav,setNav]=useState<NavData>({}),[cartCount,setCartCount]=useState(0);
  useEffect(()=>{fetch("/api/storefront/navigation",{cache:"no-store"}).then(r=>r.json()).then(setNav).catch(()=>{});const sync=()=>{try{const items=JSON.parse(localStorage.getItem("zorix_cart")||"[]");setCartCount(Array.isArray(items)?items.reduce((n:any,x:any)=>n+(Number(x.quantity)||0),0):0);}catch{setCartCount(0);}};sync();window.addEventListener("zorix-cart-change",sync);window.addEventListener("storage",sync);return()=>{window.removeEventListener("zorix-cart-change",sync);window.removeEventListener("storage",sync);};},[]);
+ useEffect(()=>{if(!menuOpen)return;const previous=document.body.style.overflow;document.body.style.overflow="hidden";return()=>{document.body.style.overflow=previous;};},[menuOpen]);
  const cfg=nav.settings||{};
  let customLinks:{label:string;url:string}[]=[];try{const raw=JSON.parse(cfg.header_links_json||"[]");if(Array.isArray(raw))customLinks=raw.filter((x:any)=>x&&typeof x.label==="string"&&typeof x.url==="string").slice(0,6);}catch{}
  const collections=nav.collections||[],pages=nav.pages||[];
@@ -30,6 +31,42 @@ export function SiteHeader(){
    <Link href={homeLink} className="justify-self-center text-[27px] font-extrabold tracking-[.22em]" aria-label="ZORIX home">{logoUrl?<img src={logoUrl} alt={logo} className="max-h-12 max-w-36 object-contain"/>:<>{logo}<span className="text-[#b56d66]">.</span></>}</Link>
    <div className="flex items-center justify-self-end gap-4 sm:gap-5">{showSearch&&<Link href="/shop" aria-label="Search products"><Search size={19} strokeWidth={1.5}/></Link>}{showAccount&&<Link href="/account" aria-label="Account" className="hidden sm:block"><Heart size={19} strokeWidth={1.5}/></Link>}{showCart&&<Link href="/cart" aria-label="Shopping bag" className="relative"><ShoppingBag size={19} strokeWidth={1.5}/><span className="absolute -right-2 -top-2 flex h-4 w-4 items-center justify-center rounded-full bg-[#b56d66] text-[9px] text-white">{cartCount}</span></Link>}</div>
   </div>
-  {menuOpen&&<nav className="border-t border-[#e9dfd9] bg-[#fbf8f5] px-6 py-5 md:hidden" aria-label="Mobile navigation"><div className="container-shell grid gap-4 text-[10px] font-semibold uppercase tracking-[.16em]"><Link href={homeLink} onClick={()=>setMenuOpen(false)}>{homeLabel}</Link><button className="flex items-center justify-between text-left" onClick={()=>setShopOpen(!shopOpen)}>{shopLabel}<ChevronDown size={14}/></button>{shopOpen&&<div className="grid gap-3 border-l border-[#e9dfd9] pl-4"><Link href="/shop" onClick={()=>setMenuOpen(false)}>Shop all</Link><p className="text-[#ad6963]">{collectionsLabel}</p>{collections.map(c=><Link key={c.slug} href={"/collections/"+c.slug} onClick={()=>setMenuOpen(false)}>{c.title}</Link>)}</div>}<button className="flex items-center justify-between text-left" onClick={()=>setPagesOpen(!pagesOpen)}>{pagesLabel}<ChevronDown size={14}/></button>{pagesOpen&&<div className="grid gap-3 border-l border-[#e9dfd9] pl-4">{pages.map(p=><Link key={p.slug} href={"/"+p.slug} onClick={()=>setMenuOpen(false)}>{p.title}</Link>)}</div>}{customLinks.map((l,i)=><Link key={i} href={l.url} onClick={()=>setMenuOpen(false)}>{l.label}</Link>)}</div></nav>}
+  {menuOpen&&<div className="fixed inset-0 z-[70] md:hidden" role="dialog" aria-modal="true" aria-label="Mobile navigation">
+   <button type="button" aria-label="Close navigation overlay" className="absolute inset-0 h-full w-full cursor-default bg-black/45 backdrop-blur-[1px]" onClick={()=>setMenuOpen(false)}/>
+   <nav className="absolute inset-y-0 left-0 flex w-[min(88vw,390px)] flex-col overflow-hidden border-r border-[#e9dfd9] bg-[#fbf8f5] shadow-2xl" aria-label="Mobile navigation drawer">
+    <div className="flex h-[76px] shrink-0 items-center justify-between border-b border-[#e9dfd9] bg-white px-6">
+     <Link href={homeLink} onClick={()=>setMenuOpen(false)} className="text-[23px] font-extrabold tracking-[.2em]" aria-label="ZORIX home">{logoUrl?<img src={logoUrl} alt={logo} className="max-h-11 max-w-32 object-contain"/>:<>{logo}<span className="text-[#b56d66]">.</span></>}</Link>
+     <button type="button" aria-label="Close navigation" onClick={()=>setMenuOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-full border border-[#e9dfd9] bg-white text-[#302625]"><X size={20}/></button>
+    </div>
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-7">
+     <div className="grid gap-0 text-[11px] font-semibold uppercase tracking-[.16em] text-[#302625]">
+      <Link href={homeLink} onClick={()=>setMenuOpen(false)} className="border-b border-[#e9dfd9] py-4 transition-colors hover:text-[#a65b55]">{homeLabel}</Link>
+      <div className="border-b border-[#e9dfd9]">
+       <button type="button" aria-expanded={shopOpen} onClick={()=>setShopOpen(v=>!v)} className="flex w-full items-center justify-between py-4 text-left">{shopLabel}<ChevronDown size={15} className={"transition-transform "+(shopOpen?"rotate-180":"")}/></button>
+       {shopOpen&&<div className="grid gap-4 border-l border-[#d9b5ae] pb-5 pl-4 pt-1 text-[10px] tracking-[.12em]">
+        <Link href="/shop" onClick={()=>setMenuOpen(false)} className="font-bold text-[#b56d66]">Shop all →</Link>
+        <p className="pt-1 text-[9px] tracking-[.18em] text-[#ad6963]">{collectionsLabel}</p>
+        {collections.map(c=><Link key={c.slug} href={"/collections/"+c.slug} onClick={()=>setMenuOpen(false)} className="font-medium text-[#55504e] hover:text-[#a65b55]">{c.title}</Link>)}
+       </div>}
+      </div>
+      <div className="border-b border-[#e9dfd9]">
+       <button type="button" aria-expanded={pagesOpen} onClick={()=>setPagesOpen(v=>!v)} className="flex w-full items-center justify-between py-4 text-left">{pagesLabel}<ChevronDown size={15} className={"transition-transform "+(pagesOpen?"rotate-180":"")}/></button>
+       {pagesOpen&&<div className="grid gap-4 border-l border-[#d9b5ae] pb-5 pl-4 pt-1 text-[10px] tracking-[.12em]">
+        {pages.map(p=><Link key={p.slug} href={"/"+p.slug} onClick={()=>setMenuOpen(false)} className="font-medium text-[#55504e] hover:text-[#a65b55]">{p.title}</Link>)}
+        {!pages.length&&<Link href="/about" onClick={()=>setMenuOpen(false)} className="font-medium text-[#55504e]">Our story</Link>}
+       </div>}
+      </div>
+      {customLinks.map((l,i)=><Link key={i} href={l.url} onClick={()=>setMenuOpen(false)} className="border-b border-[#e9dfd9] py-4 transition-colors hover:text-[#a65b55]">{l.label}</Link>)}
+     </div>
+    </div>
+    <div className="shrink-0 border-t border-[#e9dfd9] bg-white px-6 py-5">
+     <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[.14em] text-[#6b625e]">
+      {showSearch&&<Link href="/shop" onClick={()=>setMenuOpen(false)} className="flex items-center gap-2"><Search size={16}/> Search</Link>}
+      {showAccount&&<Link href="/account" onClick={()=>setMenuOpen(false)} className="flex items-center gap-2"><Heart size={16}/> Account</Link>}
+      {showCart&&<Link href="/cart" onClick={()=>setMenuOpen(false)} className="flex items-center gap-2"><ShoppingBag size={16}/> Bag ({cartCount})</Link>}
+     </div>
+    </div>
+   </nav>
+  </div>}
  </header></>;
 }
