@@ -24,7 +24,7 @@ async function getLiveCollections(){
 }
 export default async function ShopPage(){
  const live=await getLiveCollections();
- const displayGroups=live.length?live.map((item:any,i:number)=>[item.title,item.slug,item.description||"Explore this collection.",item.image_key?.startsWith("https://")?item.image_key:photos[i%photos.length]]):groups.map((g,i)=>[...g,photos[i]]);
+ const displayGroups=live.length?live.map((item:any,i:number)=>[item.title,item.slug,item.description||"Explore this collection.",item.image_key&&(item.image_key.startsWith("https://")||item.image_key.startsWith("/"))?item.image_key:photos[i%photos.length]]):groups.map((g,i)=>[...g,photos[i]]);
  return <main className="min-h-screen">
   <SiteHeader/>
   <section className="bg-[#f0e9e4] py-16 md:py-24"><div className="container-shell"><p className="eyebrow mb-4 text-[#ad6963]">THE COMPLETE EDIT</p><h1 className="display-title text-6xl md:text-8xl">Shop all.</h1><p className="mt-5 max-w-lg text-sm leading-7 text-[#766b66]">Explore thoughtfully selected intimates, sleepwear and active essentials. Find the pieces that feel like you.</p></div></section>
