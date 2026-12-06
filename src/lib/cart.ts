@@ -1,7 +1,7 @@
-export type CartItem={id:string;title:string;slug:string;price_paisa:number;image_url?:string;quantity:number};
+export type CartItem={key:string;id:string;variant_id?:string;variant_title?:string;size?:string;color?:string;title:string;slug:string;price_paisa:number;image_url?:string;quantity:number};
 const KEY="zorix_cart";
-export function readCart():CartItem[]{if(typeof window==="undefined")return[];try{const value=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(value)?value:[];}catch{return[];}}
-export function addCartItem(item:Omit<CartItem,"quantity">){const cart=readCart();const found=cart.find(x=>x.id===item.id);if(found)found.quantity=Math.min(20,found.quantity+1);else cart.push({...item,quantity:1});localStorage.setItem(KEY,JSON.stringify(cart));window.dispatchEvent(new Event("zorix-cart-change"));return cart;}
-export function updateCartQuantity(id:string,quantity:number){const cart=readCart().map(x=>x.id===id?{...x,quantity:Math.max(1,Math.min(20,quantity))}:x);localStorage.setItem(KEY,JSON.stringify(cart));window.dispatchEvent(new Event("zorix-cart-change"));return cart;}
-export function removeCartItem(id:string){const cart=readCart().filter(x=>x.id!==id);localStorage.setItem(KEY,JSON.stringify(cart));window.dispatchEvent(new Event("zorix-cart-change"));return cart;}
+export function readCart():CartItem[]{if(typeof window==="undefined")return[];try{const value=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(value)?value.map((x:any)=>({...x,key:x.key||x.id+(x.variant_id?"::"+x.variant_id:"")})):[];}catch{return[];}}
+export function addCartItem(item:Omit<CartItem,"quantity"|"key">){const cart=readCart(),key=item.id+(item.variant_id?"::"+item.variant_id:"");const found=cart.find(x=>x.key===key);if(found)found.quantity=Math.min(20,found.quantity+1);else cart.push({...item,key,quantity:1});localStorage.setItem(KEY,JSON.stringify(cart));window.dispatchEvent(new Event("zorix-cart-change"));return cart;}
+export function updateCartQuantity(key:string,quantity:number){const cart=readCart().map(x=>x.key===key?{...x,quantity:Math.max(1,Math.min(20,quantity))}:x);localStorage.setItem(KEY,JSON.stringify(cart));window.dispatchEvent(new Event("zorix-cart-change"));return cart;}
+export function removeCartItem(key:string){const cart=readCart().filter(x=>x.key!==key);localStorage.setItem(KEY,JSON.stringify(cart));window.dispatchEvent(new Event("zorix-cart-change"));return cart;}
 export function clearCart(){localStorage.removeItem(KEY);window.dispatchEvent(new Event("zorix-cart-change"));}
