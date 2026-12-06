@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Boxes, LayoutDashboard, LogOut, ShoppingBag, Store, Mail, MapPinned, ClipboardList, Settings } from "lucide-react";
+import { Boxes, LayoutDashboard, LogOut, ShoppingBag, Store, Mail, MapPinned, ClipboardList, Settings, BarChart3, FileText, Image as ImageIcon, Users, Palette } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const nav = [
@@ -10,7 +10,12 @@ const nav = [
   { href: "/admin/products", label: "Products", icon: ShoppingBag },
   { href: "/admin/orders", label: "Orders", icon: ClipboardList },
   { href: "/admin/collections", label: "Collections", icon: Boxes },
+  { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
+  { href: "/admin/content", label: "Website content", icon: FileText },
+  { href: "/admin/media", label: "Media library", icon: ImageIcon },
   { href: "/admin/visitors", label: "Visitors", icon: MapPinned },
+  { href: "/admin/users", label: "Admin users", icon: Users },
+  { href: "/admin/themes", label: "Theme editor", icon: Palette },
   { href: "/admin/newsletter", label: "Newsletter subscribers", icon: Mail },
   { href: "/admin/settings", label: "Settings", icon: Settings }
 ];
@@ -22,7 +27,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [authChecked, setAuthChecked] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
   const isPublicAuthPage = pathname === "/admin/login" || pathname === "/admin/setup";
-  const allowedAdminPaths = ["/admin", "/admin/products", "/admin/orders", "/admin/collections", "/admin/visitors", "/admin/newsletter", "/admin/settings"];
+  const allowedAdminPaths = ["/admin", "/admin/products", "/admin/orders", "/admin/collections", "/admin/analytics", "/admin/content", "/admin/media", "/admin/visitors", "/admin/newsletter", "/admin/users", "/admin/themes", "/admin/settings"];
   useEffect(() => { if (!isPublicAuthPage && !allowedAdminPaths.includes(pathname)) router.replace("/admin"); }, [pathname, router, isPublicAuthPage]);
   useEffect(() => {
     if (isPublicAuthPage) { setAuthChecked(true); return; }

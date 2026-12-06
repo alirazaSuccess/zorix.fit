@@ -114,6 +114,47 @@ async function smtpSendOrderEmail(env, recipient, order, items) {
   }
 }
 
+async function whatsappSendOrder(env, recipient, templateName, order, items) {
+  if (!env.WHATSAPP_ACCESS_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID) throw new Error("WhatsApp Cloud API credentials are not configured on the Worker.");
+  const to = String(recipient || "").replace(/[^0-9]/g, "");
+  if (to.length < 10 || to.length > 15) throw new Error("Add a valid WhatsApp notification number in Admin → Store settings, including country code.");
+  const name = String(templateName || "zorix_new_order").trim().toLowerCase();
+  if (!/^[a-z0-9_]{1,512}$/.test(name)) throw new Error("WhatsApp template name is invalid.");
+  const address = [order.shipping_address.address, order.shipping_address.city, order.shipping_address.province, order.shipping_address.postalCode].filter(Boolean).join(", ");
+  const lines = items.map(item => item.product_title + " × " + item.quantity + " — Rs. " + (item.line_total_paisa / 100).toLocaleString("en-PK"));
+  const details = [
+    "Order: " + order.order_number,
+    "Customer: " + order.customer_name,
+    "Phone: " + order.customer_phone,
+    "Address: " + address,
+    "Items: " + lines.join("; "),
+    "Subtotal: Rs. " + (order.subtotal_paisa / 100).toLocaleString("en-PK"),
+    "Shipping: Rs. " + (order.shipping_paisa / 100).toLocaleString("en-PK"),
+    "Total: Rs. " + (order.total_paisa / 100).toLocaleString("en-PK"),
+    "Payment: Cash on Delivery",
+    "Note: " + (order.customer_note || "—")
+  ].join("\n").slice(0, 1024);
+  const version = String(env.WHATSAPP_GRAPH_VERSION || "v26.0").replace(/[^v0-9.]/g, "");
+  const response = await fetch("https://graph.facebook.com/" + version + "/" + env.WHATSAPP_PHONE_NUMBER_ID + "/messages", {
+    method: "POST",
+    headers: { "authorization": "Bearer " + env.WHATSAPP_ACCESS_TOKEN, "content-type": "application/json" },
+    body: JSON.stringify({
+      messaging_product: "whatsapp",
+      recipient_type: "individual",
+      to,
+      type: "template",
+      template: {
+        name,
+        language: { code: "en" },
+        components: [{ type: "body", parameters: [{ type: "text", text: details }] }]
+      }
+    })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.error) throw new Error(String(result.error?.message || "WhatsApp API request failed (" + response.status + ").").slice(0, 280));
+  return result.messages?.[0]?.id || "";
+}
+
 async function adminFor(request, env) {
   const token = cookie(request);
   if (!token) return null;
@@ -151,7 +192,7 @@ async function route(request, env) {
     if (!name || phone.length < 7 || !address || !city || !province) return json({ error: "Please provide your name, valid phone, full address, city and province." }, 400);
     if (email && !validEmail(email)) return json({ error: "Enter a valid email address." }, 400);
     if (!Array.isArray(data.items) || !data.items.length || data.items.length > 10) return json({ error: "Choose at least one product." }, 400);
-    const settingsResult = await env.DB.prepare("SELECT key,value FROM store_settings WHERE key IN ('shipping_fee_paisa','cod_enabled','order_notification_email')").all();
+    const settingsResult = await env.DB.prepare("SELECT key,value FROM store_settings WHERE key IN ('shipping_fee_paisa','cod_enabled','order_notification_email','order_notification_whatsapp','whatsapp_order_template')").all();
     const settings = Object.fromEntries(settingsResult.results.map(row => [row.key, row.value]));
     if (settings.cod_enabled === "false") return json({ error: "Cash on Delivery is currently unavailable." }, 400);
     const items = [];
@@ -207,7 +248,16 @@ async function route(request, env) {
       notificationError = String(error?.message || error).slice(0, 300);
       console.error("Order notification failed:", notificationError);
     }
-    return json({ ok: true, orderNumber, totalPaisa: total, notificationSent, ...(notificationError ? { notificationError } : {}) }, 201);
+    let whatsappSent = false, whatsappError = "";
+    try {
+      if (!settings.order_notification_whatsapp) throw new Error("Add a WhatsApp notification number in Admin → Store settings.");
+      await whatsappSendOrder(env, settings.order_notification_whatsapp, settings.whatsapp_order_template || "zorix_new_order", order, items);
+      whatsappSent = true;
+    } catch (error) {
+      whatsappError = String(error?.message || error).slice(0, 300);
+      console.error("Order WhatsApp notification failed:", whatsappError);
+    }
+    return json({ ok: true, orderNumber, totalPaisa: total, notificationSent, ...(notificationError ? { notificationError } : {}), whatsappSent, ...(whatsappError ? { whatsappError } : {}) }, 201);
   }
   const publicAdminPaths = new Set(["/v1/admin/setup-status", "/v1/admin/setup", "/v1/admin/login", "/v1/admin/logout"]);
   const admin = path.startsWith("/v1/admin/") && !publicAdminPaths.has(path) ? await adminFor(request, env) : null;
@@ -265,12 +315,12 @@ async function route(request, env) {
     const admin = await adminFor(request,env);
     if (!admin) return json({error:"Unauthorised"},401);
     const [orders,products,customers,sales,lowStock,recent] = await Promise.all([
-      env.DB.prepare("SELECT COUNT(*) AS total FROM orders WHERE status != 'deleted'").first(),
+      env.DB.prepare("SELECT COUNT(*) AS total FROM orders WHERE is_deleted=0").first(),
       env.DB.prepare("SELECT COUNT(*) AS total FROM products WHERE status='active'").first(),
-      env.DB.prepare("SELECT COUNT(DISTINCT customer_phone) AS total FROM orders WHERE status != 'deleted'").first(),
-      env.DB.prepare("SELECT COALESCE(SUM(total_paisa),0) AS total FROM orders WHERE status NOT IN ('cancelled','returned','deleted')").first(),
+      env.DB.prepare("SELECT COUNT(DISTINCT customer_phone) AS total FROM orders WHERE is_deleted=0").first(),
+      env.DB.prepare("SELECT COALESCE(SUM(total_paisa),0) AS total FROM orders WHERE is_deleted=0 AND status NOT IN ('cancelled','returned')").first(),
       env.DB.prepare("SELECT COUNT(*) AS total FROM products WHERE status='active' AND track_inventory=1 AND inventory_quantity<=5").first(),
-      env.DB.prepare("SELECT id,order_number,customer_name,total_paisa,status,created_at FROM orders WHERE status != 'deleted' ORDER BY created_at DESC LIMIT 6").all()
+      env.DB.prepare("SELECT id,order_number,customer_name,total_paisa,status,created_at FROM orders WHERE is_deleted=0 ORDER BY created_at DESC LIMIT 6").all()
     ]);
     return json({stats:{orders:orders?.total||0,products:products?.total||0,customers:customers?.total||0,revenuePaisa:sales?.total||0,lowStock:lowStock?.total||0},recentOrders:recent.results});
   }
@@ -345,21 +395,21 @@ async function route(request, env) {
   if(collectionMatch&&request.method==="DELETE"){const existing=await env.DB.prepare("SELECT id,title FROM collections WHERE id=?").bind(collectionMatch[1]).first();if(!existing)return json({error:"Collection not found."},404);await env.DB.prepare("DELETE FROM collections WHERE id=?").bind(collectionMatch[1]).run();await env.DB.prepare("INSERT INTO admin_audit_logs (id,admin_id,action,entity_type,entity_id,details_json) VALUES (?,?,'delete','collection',?,?)").bind(crypto.randomUUID(),admin.id,collectionMatch[1],JSON.stringify({title:existing.title})).run();return json({ok:true});}
   if(path==="/v1/admin/orders"&&request.method==="GET"){
     const status=url.searchParams.get("status"), q=url.searchParams.get("q");
-    let sql="SELECT id,order_number,customer_name,customer_phone,status,payment_status,total_paisa,created_at FROM orders",where=["status != 'deleted'"],values=[];
+    let sql="SELECT id,order_number,customer_name,customer_phone,status,payment_status,total_paisa,created_at FROM orders",where=["is_deleted=0"],values=[];
     if(status){where.push("status=?");values.push(status);}
     if(q){where.push("(order_number LIKE ? OR customer_name LIKE ? OR customer_phone LIKE ?)");values.push("%"+q+"%","%"+q+"%","%"+q+"%");}
     if(where.length)sql+=" WHERE "+where.join(" AND ");
     const result=await env.DB.prepare(sql+" ORDER BY created_at DESC LIMIT 200").bind(...values).all();
     return json({data:result.results});
   }
-  if(path==="/v1/admin/orders"&&request.method==="DELETE"){const d=await body(request),id=typeof d.id==="string"?d.id:"";if(!id)return json({error:"Order id is required."},400);const result=await env.DB.prepare("UPDATE orders SET status='deleted',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status != 'deleted'").bind(id).run();if(!result.meta.changes)return json({error:"Order not found or already deleted."},404);await env.DB.prepare("INSERT INTO admin_audit_logs (id,admin_id,action,entity_type,entity_id,details_json) VALUES (?, ?, 'delete', 'order', ?, ?)").bind(crypto.randomUUID(),admin.id,id,JSON.stringify({softDelete:true})).run();return json({ok:true});}
+  if(path==="/v1/admin/orders"&&request.method==="DELETE"){const d=await body(request),id=typeof d.id==="string"?d.id:"";if(!id)return json({error:"Order id is required."},400);const result=await env.DB.prepare("UPDATE orders SET is_deleted=1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND is_deleted=0").bind(id).run();if(!result.meta.changes)return json({error:"Order not found or already deleted."},404);await env.DB.prepare("INSERT INTO admin_audit_logs (id,admin_id,action,entity_type,entity_id,details_json) VALUES (?, ?, 'delete', 'order', ?, ?)").bind(crypto.randomUUID(),admin.id,id,JSON.stringify({softDelete:true})).run();return json({ok:true});}
   if(path==="/v1/admin/orders"&&request.method==="PATCH"){
     const data=await body(request), id=typeof data.id==="string"?data.id:"", status=typeof data.status==="string"?data.status:"";
     const allowed=["pending","confirmed","processing","shipped","delivered","cancelled","returned"];
     if(!id||!allowed.includes(status))return json({error:"Choose a valid order status."},400);
-    const old=await env.DB.prepare("SELECT status FROM orders WHERE id=?").bind(id).first();
+    const old=await env.DB.prepare("SELECT status FROM orders WHERE id=? AND is_deleted=0").bind(id).first();
     if(!old)return json({error:"Order not found."},404);
-    await env.DB.prepare("UPDATE orders SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(status,id).run();
+    await env.DB.prepare("UPDATE orders SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND is_deleted=0").bind(status,id).run();
     await env.DB.prepare("INSERT INTO order_status_events (id,order_id,from_status,to_status,note,created_by_admin_id) VALUES (?,?,?,?,?,?)").bind(crypto.randomUUID(),id,old.status,status,typeof data.note==="string"?data.note:"",admin.id).run();
     await env.DB.prepare("INSERT INTO admin_audit_logs (id,admin_id,action,entity_type,entity_id) VALUES (?,?,'status_change','order',?)").bind(crypto.randomUUID(),admin.id,id).run();
     return json({ok:true});
@@ -447,7 +497,7 @@ async function route(request, env) {
     const validDate=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v);
     const useRange=validDate(from)&&validDate(to),where=useRange?"created_at>=? AND created_at<?":"created_at>=datetime('now',?)",binds=useRange?[from+" 00:00:00",to+" 23:59:59"]:["-"+days+" days"];
     const events=await env.DB.prepare("SELECT event_name,COUNT(*) AS total FROM analytics_events WHERE "+where+" GROUP BY event_name ORDER BY event_name").bind(...binds).all();
-    const orders=await env.DB.prepare("SELECT COUNT(*) AS total,COALESCE(SUM(total_paisa),0) AS revenue FROM orders WHERE "+where+" AND status NOT IN ('cancelled','returned')").bind(...binds).first();
+    const orders=await env.DB.prepare("SELECT COUNT(*) AS total,COALESCE(SUM(total_paisa),0) AS revenue FROM orders WHERE "+where+" AND is_deleted=0 AND status NOT IN ('cancelled','returned')").bind(...binds).first();
     const counts=Object.fromEntries(events.results.map(x=>[x.event_name,Number(x.total)]));
     const funnel=["page_view","product_view","add_to_cart","checkout_start","completed_order"].map(name=>({event:name,total:counts[name]||0}));
     return json({days,from:useRange?from:null,to:useRange?to:null,events:events.results,funnel,orders:orders?.total||0,revenuePaisa:orders?.revenue||0,conversionRate:counts.page_view?Number(((counts.completed_order||0)/counts.page_view*100).toFixed(2)):0});
@@ -524,7 +574,7 @@ async function route(request, env) {
   if(imageIdMatch&&request.method==="DELETE"){const r=await env.DB.prepare("DELETE FROM product_images WHERE id=?").bind(imageIdMatch[1]).run();return r.meta.changes?json({ok:true}):json({error:"Product image not found."},404);}
   if(path==="/v1/admin/settings"&&request.method==="GET"){
     const result=await env.DB.prepare("SELECT key,value FROM store_settings ORDER BY key").all().catch(()=>({results:[]}));
-    return json({data:Object.fromEntries(result.results.map(row=>[row.key,row.value])),smtpConfigured:Boolean(env.SMTP_USER&&env.SMTP_APP_PASSWORD)});
+    return json({data:Object.fromEntries(result.results.map(row=>[row.key,row.value])),smtpConfigured:Boolean(env.SMTP_USER&&env.SMTP_APP_PASSWORD),whatsappConfigured:Boolean(env.WHATSAPP_ACCESS_TOKEN&&env.WHATSAPP_PHONE_NUMBER_ID)});
   }
   if(path==="/v1/admin/settings"&&request.method==="PATCH"){
     const data=await body(request);
@@ -541,8 +591,8 @@ async function route(request, env) {
   if(collectionProductsMatch&&request.method==="GET"){const r=await env.DB.prepare("SELECT p.id,p.title,p.slug,p.status,p.price_paisa,p.sku,cp.sort_order FROM collection_products cp JOIN products p ON p.id=cp.product_id WHERE cp.collection_id=? ORDER BY cp.sort_order,p.title").bind(collectionProductsMatch[1]).all();return json({data:r.results});}
   if(path==="/v1/admin/products/assign-collection"&&request.method==="POST"){const d=await body(request);if(typeof d.productId!=="string"||typeof d.collectionId!=="string")return json({error:"Product and collection are required."},400);if(d.assign===false){await env.DB.prepare("DELETE FROM collection_products WHERE product_id=? AND collection_id=?").bind(d.productId,d.collectionId).run();return json({ok:true,assigned:false});}await env.DB.prepare("INSERT INTO collection_products (collection_id,product_id,sort_order) VALUES (?,?,?) ON CONFLICT(collection_id,product_id) DO UPDATE SET sort_order=excluded.sort_order").bind(d.collectionId,d.productId,Math.max(0,Number(d.sortOrder)||0)).run();return json({ok:true,assigned:true});}
   const om=path.match(/^\/v1\/admin\/orders\/([^/]+)$/);
-  if(om&&request.method==="GET"){const order=await env.DB.prepare("SELECT * FROM orders WHERE id=?").bind(om[1]).first();if(!order)return json({error:"Order not found."},404);const [items,events]=await Promise.all([env.DB.prepare("SELECT * FROM order_items WHERE order_id=?").bind(om[1]).all(),env.DB.prepare("SELECT e.*,a.email AS admin_email FROM order_status_events e LEFT JOIN admins a ON a.id=e.created_by_admin_id WHERE e.order_id=? ORDER BY e.created_at DESC").bind(om[1]).all()]);return json({order,items:items.results,events:events.results});}
-  if(path==="/v1/admin/orders/note"&&request.method==="PATCH"){const d=await body(request);if(typeof d.id!=="string"||typeof d.note!=="string")return json({error:"Order and note are required."},400);const r=await env.DB.prepare("UPDATE orders SET customer_note=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(d.note.slice(0,2000),d.id).run();return r.meta.changes?json({ok:true}):json({error:"Order not found."},404);}
+  if(om&&request.method==="GET"){const order=await env.DB.prepare("SELECT * FROM orders WHERE id=? AND is_deleted=0").bind(om[1]).first();if(!order)return json({error:"Order not found."},404);const [items,events]=await Promise.all([env.DB.prepare("SELECT * FROM order_items WHERE order_id=?").bind(om[1]).all(),env.DB.prepare("SELECT e.*,a.email AS admin_email FROM order_status_events e LEFT JOIN admins a ON a.id=e.created_by_admin_id WHERE e.order_id=? ORDER BY e.created_at DESC").bind(om[1]).all()]);return json({order,items:items.results,events:events.results});}
+  if(path==="/v1/admin/orders/note"&&request.method==="PATCH"){const d=await body(request);if(typeof d.id!=="string"||typeof d.note!=="string")return json({error:"Order and note are required."},400);const r=await env.DB.prepare("UPDATE orders SET customer_note=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND is_deleted=0").bind(d.note.slice(0,2000),d.id).run();return r.meta.changes?json({ok:true}):json({error:"Order not found."},404);}
   if(path==="/v1/admin/content/sections"&&request.method==="POST"){const d=await body(request),id=crypto.randomUUID();await env.DB.prepare("INSERT INTO homepage_sections (id,section_type,title,subtitle,body,settings_json,is_visible,sort_order) VALUES (?,?,?,?,?,?,?,?)").bind(id,d.sectionType||"custom",d.title||"",d.subtitle||"",d.body||"",JSON.stringify(d.settings||{}),d.isVisible===false?0:1,Math.max(0,Number(d.sortOrder)||0)).run();return json({ok:true,id},201);}
   if(path==="/v1/admin/content/pages"&&request.method==="POST"){const d=await body(request),title=String(d.title||"").trim(),slug=String(d.slug||"").trim().toLowerCase();if(!title||!slug)return json({error:"Page title and slug required."},400);const id=crypto.randomUUID();try{await env.DB.prepare("INSERT INTO content_pages (id,title,slug,content_json,status,seo_title,seo_description) VALUES (?,?,?,?,?,?,?)").bind(id,title,slug,JSON.stringify(d.content||{}),d.status==="published"?"published":"draft",d.seoTitle||null,d.seoDescription||null).run();return json({ok:true,id},201);}catch{return json({error:"Page slug already exists."},400);}}
   if(path==="/v1/admin/content/pages"&&request.method==="PATCH"){const d=await body(request);if(typeof d.id!=="string")return json({error:"Page id required."},400);const m={title:"title",slug:"slug",status:"status",seoTitle:"seo_title",seoDescription:"seo_description"},s=[],v=[];for(const [k,col] of Object.entries(m))if(Object.hasOwn(d,k)){s.push(col+"=?");v.push(d[k]);}if(Object.hasOwn(d,"content")){s.push("content_json=?");v.push(JSON.stringify(d.content));}if(!s.length)return json({error:"No changes supplied."},400);const r=await env.DB.prepare("UPDATE content_pages SET "+s.join(",")+" WHERE id=?").bind(...v,d.id).run();return r.meta.changes?json({ok:true}):json({error:"Page not found."},404);}

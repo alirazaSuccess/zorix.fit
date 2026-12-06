@@ -27,7 +27,7 @@ async function getLiveCollections(){
 async function getLiveProducts(){
  const base=process.env.COMMERCE_API_URL?.replace(/\/$/,"");
  if(!base)return [];
- try{const r=await fetch(base+"/v1/collections/cotton-bras",{cache:"no-store"});if(!r.ok)return [];const j=await r.json();return j.products||[];}catch{return [];}
+ try{const r=await fetch(base+"/v1/products?limit=4",{cache:"no-store"});if(!r.ok)return [];const j=await r.json();return Array.isArray(j.data)?j.data:[];}catch{return [];}
 }
 
 async function getHomepageSections(){
@@ -43,9 +43,6 @@ export default async function HomePage() {
   const heroSection=cmsSections.find((section:any)=>section.section_type==="hero");
   const collectionSection=cmsSections.find((section:any)=>section.section_type==="collection_grid");
   const featuredSection=cmsSections.find((section:any)=>section.section_type==="featured_products");
-  const editorialSection=cmsSections.find((section:any)=>section.section_type==="editorial");
-  const newsletterSection=cmsSections.find((section:any)=>section.section_type==="newsletter");
-  const visibleSections=cmsSections.filter((section:any)=>section.is_visible).sort((a:any,b:any)=>Number(a.sort_order)-Number(b.sort_order));
   const bannerSections=cmsSections.filter((section:any)=>section.section_type==="banner"&&section.is_visible);
   const heroImage=heroSection?.settings?.image_url||"https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=2200&q=90";
   return <main>
