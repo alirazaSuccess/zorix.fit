@@ -64,3 +64,8 @@ button { cursor: pointer; }
 
 /* Keep foreground text readable on dark storefront CTAs */
 a[class~="bg-[#302625]"],button[class~="bg-[#302625]"],a[class~="bg-[#b56d66]"],button[class~="bg-[#b56d66]"],a[class~="bg-[#a65b55]"],button[class~="bg-[#a65b55]"],a[class~="bg-black"],button[class~="bg-black"]{color:#fff!important}
+
+
+@keyframes quickAddSlideUp{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.quick-add-panel{transform-origin:bottom center;animation:quickAddSlideUp .22s ease-out both}
+@media(prefers-reduced-motion:reduce){.quick-add-panel{animation:none}}
