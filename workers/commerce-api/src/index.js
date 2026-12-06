@@ -172,7 +172,7 @@ async function route(request, env) {
   }
   if(path==="/v1/storefront/navigation"&&request.method==="GET"){
     const [settings,collections,pages]=await Promise.all([
-      env.DB.prepare("SELECT key,value FROM store_settings WHERE key IN ('header_announcement','header_logo','header_links_json','header_show_search','header_show_account','header_show_cart','header_shop_label','header_pages_label','header_collections_label','header_home_link','contact_phone','whatsapp_country_code','whatsapp_number')").all().catch(()=>({results:[]})),
+      env.DB.prepare("SELECT key,value FROM store_settings WHERE key IN ('header_announcement','header_logo','header_links_json','header_show_search','header_show_account','header_show_cart','header_shop_label','header_pages_label','header_collections_label','header_home_link','contact_phone','whatsapp_country_code','whatsapp_number','bra_size_guide_json')").all().catch(()=>({results:[]})),
       env.DB.prepare("SELECT title,slug,description FROM collections WHERE is_active=1 ORDER BY sort_order,title").all(),
       env.DB.prepare("SELECT title,slug FROM content_pages WHERE status='published' ORDER BY title").all()
     ]);
@@ -191,73 +191,71 @@ async function route(request, env) {
     const note = typeof data.customerNote === "string" ? data.customerNote.trim().slice(0,1000) : "";
     if (!name || phone.length < 7 || !address || !city || !province) return json({ error: "Please provide your name, valid phone, full address, city and province." }, 400);
     if (email && !validEmail(email)) return json({ error: "Enter a valid email address." }, 400);
-    if (!Array.isArray(data.items) || !data.items.length || data.items.length > 10) return json({ error: "Choose at least one product." }, 400);
+    if (!Array.isArray(data.items) || !data.items.length || data.items.length > 20) return json({ error: "Your cart must contain between 1 and 20 items." }, 400);
     const settingsResult = await env.DB.prepare("SELECT key,value FROM store_settings WHERE key IN ('shipping_fee_paisa','cod_enabled','order_notification_email','order_notification_whatsapp','whatsapp_order_template')").all();
     const settings = Object.fromEntries(settingsResult.results.map(row => [row.key, row.value]));
     if (settings.cod_enabled === "false") return json({ error: "Cash on Delivery is currently unavailable." }, 400);
-    const items = [];
+    const items = [], decrements = [];
     let subtotal = 0;
     for (const input of data.items) {
       const productId = typeof input.productId === "string" ? input.productId : "";
+      const variantId = typeof input.variantId === "string" ? input.variantId : "";
       const quantity = Math.floor(Number(input.quantity));
       if (!productId || !Number.isInteger(quantity) || quantity < 1 || quantity > 20) return json({ error: "Invalid product or quantity." }, 400);
       const product = await env.DB.prepare("SELECT id,title,sku,price_paisa,track_inventory,inventory_quantity FROM products WHERE id=? AND status='active'").bind(productId).first();
       if (!product) return json({ error: "A selected product is no longer available." }, 409);
-      if (product.track_inventory && product.inventory_quantity < quantity) return json({ error: "Insufficient stock for " + product.title + "." }, 409);
-      const unitPrice = Number(product.price_paisa) || 0;
+      let variant = null;
+      if (variantId) {
+        variant = await env.DB.prepare("SELECT id,title,sku,size,color,price_paisa,inventory_quantity FROM product_variants WHERE id=? AND product_id=?").bind(variantId,productId).first();
+        if (!variant) return json({ error: "A selected size or option is no longer available for " + product.title + "." }, 409);
+        if (Number(variant.inventory_quantity) < quantity) return json({ error: "Insufficient stock for " + product.title + " (" + variant.title + ")." }, 409);
+        decrements.push({kind:"variant",id:variant.id,quantity});
+      } else {
+        const variantCount = await env.DB.prepare("SELECT COUNT(*) AS total FROM product_variants WHERE product_id=?").bind(productId).first();
+        if (Number(variantCount?.total||0)>0) return json({ error: "Please select an available size or option for " + product.title + "." }, 400);
+        if (product.track_inventory && Number(product.inventory_quantity) < quantity) return json({ error: "Insufficient stock for " + product.title + "." }, 409);
+        if (product.track_inventory) decrements.push({kind:"product",id:product.id,quantity});
+      }
+      const unitPrice = variant && variant.price_paisa != null ? Number(variant.price_paisa) : Number(product.price_paisa) || 0;
       const lineTotal = unitPrice * quantity;
       if (!Number.isSafeInteger(lineTotal) || lineTotal < 0) return json({ error: "Invalid product price." }, 400);
       subtotal += lineTotal;
-      items.push({ product_id: product.id, product_title: product.title, sku: product.sku, variant_title: "", quantity, unit_price_paisa: unitPrice, line_total_paisa: lineTotal, track_inventory: Boolean(product.track_inventory) });
+      items.push({product_id:product.id,product_title:product.title,sku:variant?.sku||product.sku,variant_title:variant?.title||"",quantity,unit_price_paisa:unitPrice,line_total_paisa:lineTotal});
     }
-    const shipping = Math.max(0, Math.floor(Number(settings.shipping_fee_paisa) || 0));
+    if (!Number.isSafeInteger(subtotal)) return json({error:"Order subtotal is invalid."},400);
+    const shipping = Math.max(0,Math.floor(Number(settings.shipping_fee_paisa)||0));
     const total = subtotal + shipping;
-    if (!Number.isSafeInteger(total)) return json({ error: "Order total is invalid." }, 400);
+    if (!Number.isSafeInteger(total)) return json({error:"Order total is invalid."},400);
     const orderId = crypto.randomUUID();
     const orderNumber = "ZR-" + new Date().toISOString().slice(2,10).replace(/-/g,"") + "-" + random(4).slice(0,6).toUpperCase();
-    const shippingAddress = { address, city, province, postalCode };
-    if (items.length !== 1) return json({ error: "Please place one product selection per checkout." }, 400);
-    const trackedItem = items[0].track_inventory ? items[0] : null;
-    if (trackedItem) {
-      const stock = await env.DB.prepare("UPDATE products SET inventory_quantity=inventory_quantity-?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND inventory_quantity>=?")
-        .bind(trackedItem.quantity,trackedItem.product_id,trackedItem.quantity).run();
-      if (stock.meta.changes !== 1) return json({ error: "Stock changed while placing your order. Please refresh and try again." }, 409);
+    const shippingAddress = {address,city,province,postalCode};
+    const applied=[];
+    for(const stock of decrements){
+      const result=stock.kind==="variant"
+        ? await env.DB.prepare("UPDATE product_variants SET inventory_quantity=inventory_quantity-? WHERE id=? AND inventory_quantity>=?").bind(stock.quantity,stock.id,stock.quantity).run()
+        : await env.DB.prepare("UPDATE products SET inventory_quantity=inventory_quantity-?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND inventory_quantity>=?").bind(stock.quantity,stock.id,stock.quantity).run();
+      if(result.meta.changes!==1){
+        for(const done of applied){if(done.kind==="variant")await env.DB.prepare("UPDATE product_variants SET inventory_quantity=inventory_quantity+? WHERE id=?").bind(done.quantity,done.id).run().catch(()=>{});else await env.DB.prepare("UPDATE products SET inventory_quantity=inventory_quantity+?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(done.quantity,done.id).run().catch(()=>{});}
+        return json({error:"Stock changed while placing your order. Please refresh your bag and try again."},409);
+      }
+      applied.push(stock);
     }
-    const statements = [
-      env.DB.prepare("INSERT INTO orders (id,order_number,customer_name,customer_email,customer_phone,shipping_address_json,payment_method,payment_status,status,subtotal_paisa,shipping_paisa,discount_paisa,total_paisa,customer_note) VALUES (?,?,?,?,?,?,'cod','pending','pending',?,?,0,?,?)")
-        .bind(orderId,orderNumber,name,email,phone,JSON.stringify(shippingAddress),subtotal,shipping,total,note),
-      ...items.map(item => env.DB.prepare("INSERT INTO order_items (id,order_id,product_id,product_title,sku,variant_title,quantity,unit_price_paisa,line_total_paisa) VALUES (?,?,?,?,?,?,?,?,?)")
-        .bind(crypto.randomUUID(),orderId,item.product_id,item.product_title,item.sku,item.variant_title,item.quantity,item.unit_price_paisa,item.line_total_paisa)),
+    const statements=[
+      env.DB.prepare("INSERT INTO orders (id,order_number,customer_name,customer_email,customer_phone,shipping_address_json,payment_method,payment_status,status,subtotal_paisa,shipping_paisa,discount_paisa,total_paisa,customer_note) VALUES (?,?,?,?,?,?,'cod','pending','pending',?,?,0,?,?)").bind(orderId,orderNumber,name,email,phone,JSON.stringify(shippingAddress),subtotal,shipping,total,note),
+      ...items.map(item=>env.DB.prepare("INSERT INTO order_items (id,order_id,product_id,product_title,sku,variant_title,quantity,unit_price_paisa,line_total_paisa) VALUES (?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),orderId,item.product_id,item.product_title,item.sku,item.variant_title,item.quantity,item.unit_price_paisa,item.line_total_paisa)),
       env.DB.prepare("INSERT INTO order_status_events (id,order_id,from_status,to_status,note) VALUES (?, ?, NULL, 'pending', 'Order placed through storefront')").bind(crypto.randomUUID(),orderId),
-      env.DB.prepare("INSERT INTO analytics_events (id,event_name,path,order_id,metadata_json) VALUES (?, 'purchase', '/checkout', ?, ?)").bind(crypto.randomUUID(),orderId,JSON.stringify({orderNumber,totalPaisa:total}))
+      env.DB.prepare("INSERT INTO analytics_events (id,event_name,path,order_id,metadata_json) VALUES (?, 'purchase', '/checkout', ?, ?)").bind(crypto.randomUUID(),orderId,JSON.stringify({orderNumber,totalPaisa:total,itemCount:items.length}))
     ];
-    try {
-      await env.DB.batch(statements);
-    } catch (error) {
-      if (trackedItem) await env.DB.prepare("UPDATE products SET inventory_quantity=inventory_quantity+?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(trackedItem.quantity,trackedItem.product_id).run().catch(()=>{});
-      console.error("Order creation failed:", error);
-      return json({ error: "Your order could not be saved. Please try again." }, 500);
+    try{await env.DB.batch(statements);}catch(error){
+      for(const done of applied){if(done.kind==="variant")await env.DB.prepare("UPDATE product_variants SET inventory_quantity=inventory_quantity+? WHERE id=?").bind(done.quantity,done.id).run().catch(()=>{});else await env.DB.prepare("UPDATE products SET inventory_quantity=inventory_quantity+?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(done.quantity,done.id).run().catch(()=>{});}
+      console.error("Order creation failed:",error);return json({error:"Your order could not be saved. Please try again."},500);
     }
-    const order = { order_number: orderNumber, customer_name: name, customer_email: email, customer_phone: phone, shipping_address: shippingAddress, customer_note: note, subtotal_paisa: subtotal, shipping_paisa: shipping, total_paisa: total };
-    let notificationSent = false, notificationError = "";
-    try {
-      if (!settings.order_notification_email) throw new Error("Add an Order notification email in Admin → Store settings.");
-      await smtpSendOrderEmail(env, settings.order_notification_email, order, items);
-      notificationSent = true;
-    } catch (error) {
-      notificationError = String(error?.message || error).slice(0, 300);
-      console.error("Order notification failed:", notificationError);
-    }
-    let whatsappSent = false, whatsappError = "";
-    try {
-      if (!settings.order_notification_whatsapp) throw new Error("Add a WhatsApp notification number in Admin → Store settings.");
-      await whatsappSendOrder(env, settings.order_notification_whatsapp, settings.whatsapp_order_template || "zorix_new_order", order, items);
-      whatsappSent = true;
-    } catch (error) {
-      whatsappError = String(error?.message || error).slice(0, 300);
-      console.error("Order WhatsApp notification failed:", whatsappError);
-    }
-    return json({ ok: true, orderNumber, totalPaisa: total, notificationSent, ...(notificationError ? { notificationError } : {}), whatsappSent, ...(whatsappError ? { whatsappError } : {}) }, 201);
+    const order={order_number:orderNumber,customer_name:name,customer_email:email,customer_phone:phone,shipping_address:shippingAddress,customer_note:note,subtotal_paisa:subtotal,shipping_paisa:shipping,total_paisa:total};
+    let notificationSent=false,notificationError="";
+    try{if(!settings.order_notification_email)throw new Error("Add an Order notification email in Admin → Store settings.");await smtpSendOrderEmail(env,settings.order_notification_email,order,items);notificationSent=true;}catch(error){notificationError=String(error?.message||error).slice(0,300);console.error("Order notification failed:",notificationError);}
+    let whatsappSent=false,whatsappError="";
+    try{if(!settings.order_notification_whatsapp)throw new Error("Add a WhatsApp notification number in Admin → Store settings.");await whatsappSendOrder(env,settings.order_notification_whatsapp,settings.whatsapp_order_template||"zorix_new_order",order,items);whatsappSent=true;}catch(error){whatsappError=String(error?.message||error).slice(0,300);console.error("Order WhatsApp notification failed:",whatsappError);}
+    return json({ok:true,orderNumber,totalPaisa:total,notificationSent,...(notificationError?{notificationError}:{}),whatsappSent,...(whatsappError?{whatsappError}:{})},201);
   }
   const publicAdminPaths = new Set(["/v1/admin/setup-status", "/v1/admin/setup", "/v1/admin/login", "/v1/admin/logout"]);
   const admin = path.startsWith("/v1/admin/") && !publicAdminPaths.has(path) ? await adminFor(request, env) : null;
