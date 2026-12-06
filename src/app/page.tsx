@@ -1,112 +1,87 @@
-import { ArrowDown, ArrowRight, ArrowUpRight, Instagram, Menu, Search, ShoppingBag, UserRound } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
 
-const API_ORIGIN = "https://zorix-commerce-api.alirazamahar304.workers.dev";
-
-const fallbackCategories = [
-  { name: "For Her", detail: "Everyday confidence", image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1000&q=85" },
-  { name: "For Him", detail: "Made for your everyday", image: "https://images.unsplash.com/photo-1516257984-b1b4d707412e?auto=format&fit=crop&w=1000&q=85" },
-  { name: "Daily Essentials", detail: "The pieces you reach for", image: "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=1000&q=85" }
+const categories = [
+  { title: "Night Suits", subtitle: "Soft nights. Beautiful mornings.", slug: "night-suits", image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1000&q=88", tone: "warm" },
+  { title: "Bras", subtitle: "Everyday support, elevated.", slug: "bras", image: "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1000&q=88", tone: "rose" },
+  { title: "Underwear", subtitle: "The essentials you'll live in.", slug: "underwear", image: "https://images.unsplash.com/photo-1525507119028-ed4c629a60a3?auto=format&fit=crop&w=1000&q=88", tone: "sand" },
+  { title: "Sport Bras", subtitle: "Made to move with you.", slug: "sport-bras", image: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=1000&q=88", tone: "dark" },
+  { title: "Sport Underwear", subtitle: "Performance meets comfort.", slug: "sport-underwear", image: "https://images.unsplash.com/photo-1518310383802-640c2de311b2?auto=format&fit=crop&w=1000&q=88", tone: "dark" }
 ];
 
-type StoreProduct = {
-  id: string;
-  title: string;
-  slug: string;
-  description?: string;
-  price_paisa: number;
-  compare_at_price_paisa?: number | null;
-  featured?: number | boolean;
-  image_url?: string | null;
-};
+const edits = [
+  { name: "The Soft Touch Night Suit", detail: "Nightwear · Relaxed fit", price: "Rs. 2,490", label: "BESTSELLER", image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=850&q=88" },
+  { name: "Everyday Comfort Bra", detail: "Bras · All-day comfort", price: "Rs. 1,690", label: "EVERYDAY EDIT", image: "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=850&q=88" },
+  { name: "Second Skin Brief", detail: "Underwear · Soft stretch", price: "Rs. 890", label: "CUSTOMER FAVOURITE", image: "https://images.unsplash.com/photo-1525507119028-ed4c629a60a3?auto=format&fit=crop&w=850&q=88" },
+  { name: "Move With You Set", detail: "Activewear · Sport collection", price: "Rs. 2,990", label: "NEW SEASON", image: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=850&q=88" }
+];
 
-type StoreCollection = {
-  title: string;
-  slug: string;
-  description?: string;
-  image_key?: string | null;
-};
-
-async function getStorefrontData() {
-  try {
-    const [productsResponse, collectionsResponse] = await Promise.all([
-      fetch(`${API_ORIGIN}/v1/products?limit=24`, { cache: "no-store" }),
-      fetch(`${API_ORIGIN}/v1/collections`, { cache: "no-store" })
-    ]);
-    const productsJson = productsResponse.ok ? await productsResponse.json() : {};
-    const collectionsJson = collectionsResponse.ok ? await collectionsResponse.json() : {};
-    return {
-      products: Array.isArray(productsJson.data) ? productsJson.data as StoreProduct[] : [],
-      collections: Array.isArray(collectionsJson.data) ? collectionsJson.data as StoreCollection[] : []
-    };
-  } catch {
-    return { products: [] as StoreProduct[], collections: [] as StoreCollection[] };
-  }
+async function getLiveCollections(){
+ const base=process.env.COMMERCE_API_URL?.replace(/\/$/,"");
+ if(!base)return [];
+ try{const r=await fetch(base+"/v1/collections",{cache:"no-store"});if(!r.ok)return [];const j=await r.json();return j.data||[];}catch{return [];}
 }
 
-function Header() {
-  return (
-    <>
-      <div className="bg-[#24211f] px-4 py-2 text-center text-[10px] tracking-[.18em] text-white">A LITTLE MORE COMFORT IN EVERY ORDER · SHOP THE EDIT</div>
-      <header className="sticky top-0 z-30 border-b border-[#e7e1d9] bg-[#f7f5f1]/95 backdrop-blur">
-        <div className="container-shell flex h-[76px] items-center justify-between">
-          <nav className="hidden items-center gap-8 text-[11px] font-semibold uppercase tracking-[.13em] md:flex">
-            <a href="#shop" className="hover:text-[#a65c45]">Shop</a><a href="#collections" className="hover:text-[#a65c45]">Collections</a><a href="#story" className="hover:text-[#a65c45]">Our story</a>
-          </nav>
-          <button aria-label="Open menu" className="md:hidden"><Menu size={21}/></button>
-          <a href="#" className="absolute left-1/2 -translate-x-1/2 text-[27px] font-black tracking-[.2em]">ZORIX<span className="text-[#a65c45]">.</span></a>
-          <div className="flex items-center gap-5"><button aria-label="Search"><Search size={19} strokeWidth={1.5}/></button><button aria-label="Account" className="hidden sm:block"><UserRound size={19} strokeWidth={1.5}/></button><a aria-label="Checkout" href="/checkout" className="relative"><ShoppingBag size={19} strokeWidth={1.5}/></a></div>
-        </div>
-      </header>
-    </>
-  );
+async function getLiveProducts(){
+ const base=process.env.COMMERCE_API_URL?.replace(/\/$/,"");
+ if(!base)return [];
+ try{const r=await fetch(base+"/v1/products?limit=4",{cache:"no-store"});if(!r.ok)return [];const j=await r.json();return Array.isArray(j.data)?j.data:[];}catch{return [];}
+}
+
+async function getHomepageSections(){
+ const base=process.env.COMMERCE_API_URL?.replace(/\/$/,"");
+ if(!base)return [];
+ try{const r=await fetch(base+"/v1/content/homepage",{cache:"no-store"});if(!r.ok)return [];const j=await r.json();return j.data||[];}catch{return [];}
 }
 
 export default async function HomePage() {
-  const { products, collections } = await getStorefrontData();
-  const displayCategories = collections.length ? collections.map((item, index) => ({
-    name: item.title,
-    detail: item.description || "Explore the collection",
-    image: item.image_key?.startsWith("https://") ? item.image_key : fallbackCategories[index % fallbackCategories.length].image,
-    slug: item.slug
-  })) : fallbackCategories.map((item) => ({ ...item, slug: "" }));
+  const [cmsSections,liveCollections,liveProducts]=await Promise.all([getHomepageSections(),getLiveCollections(),getLiveProducts()]);
+  const displayEdits=liveProducts.length?liveProducts.slice(0,4).map((p:any)=>({name:p.title,detail:p.product_type||"ZORIX ESSENTIALS",price:"Rs. "+Math.round((p.price_paisa||0)/100).toLocaleString("en-PK"),label:p.featured?"FEATURED":"NEW EDIT",image:p.image_url||"",slug:p.slug})):edits;
+  const displayCategories=liveCollections.length?liveCollections.map((item:any,i:number)=>({title:item.title,subtitle:item.description||"Explore the collection.",slug:item.slug,image:item.image_key?.startsWith("https://")?item.image_key:categories[i%categories.length].image,tone:"warm"})):categories;
+  const heroSection=cmsSections.find((section:any)=>section.section_type==="hero");
+  const collectionSection=cmsSections.find((section:any)=>section.section_type==="collection_grid");
+  const featuredSection=cmsSections.find((section:any)=>section.section_type==="featured_products");
+  const editorialSection=cmsSections.find((section:any)=>section.section_type==="editorial");
+  const newsletterSection=cmsSections.find((section:any)=>section.section_type==="newsletter");
+  const bannerSections=cmsSections.filter((section:any)=>section.section_type==="banner"&&section.is_visible);
+  const heroImage=heroSection?.settings?.image_url||"https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=2200&q=90";
+  return <main>
+    <SiteHeader/>
+    <div className="flex flex-col">
+    {(!heroSection||heroSection.is_visible)&&<section style={{order:Number(heroSection?.sort_order??1)}} className="hero-editorial relative min-h-[590px] overflow-hidden md:min-h-[700px]">
+      <div className="absolute inset-0 bg-cover bg-[center_32%]" style={{backgroundImage:"url('"+heroImage+"')"}}/>
+      <div className="absolute inset-0 bg-gradient-to-r from-[#211817]/65 via-[#211817]/25 to-transparent"/>
+      <div className="container-shell relative flex min-h-[590px] items-center py-20 md:min-h-[700px]">
+        <div className="max-w-[560px] text-white"><p className="eyebrow mb-6 text-[#f0c9bf]">{heroSection?.subtitle||"THE ART OF FEELING GOOD"}</p><h1 className="display-title text-6xl leading-[.96] md:text-[92px]">{heroSection?.title||<>Comfort looks<br/>good on <em>you.</em></>}</h1><p className="mt-7 max-w-[370px] text-sm leading-7 text-white/85">{heroSection?.body||"Beautifully considered lingerie, sleepwear and active essentials for every version of you."}</p><Link href={heroSection?.settings?.cta_url||"/shop"} className="mt-9 inline-flex items-center gap-8 bg-[#fbf6f1] px-7 py-4 text-[9px] font-bold uppercase tracking-[.2em] text-[#302625]! transition hover:bg-[#b56d66] hover:text-white!">{heroSection?.settings?.cta_label||"Explore the collection"} <ArrowUpRight size={15}/></Link></div>
+      </div>
+      <div className="absolute bottom-8 right-8 hidden text-[9px] uppercase tracking-[.2em] text-white/80 md:block">Discover your everyday · 01 / 05</div>
+    </section>}
 
-  return (
-    <main>
-      <Header />
-      <section className="relative min-h-[620px] overflow-hidden bg-[#d8d0c6] md:min-h-[690px]">
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(20,18,17,.58)_0%,rgba(20,18,17,.2)_58%,rgba(20,18,17,.03)_100%)]"/>
-        <div className="absolute inset-0 bg-cover bg-[center_35%]" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=2200&q=90')" }}/>
-        <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/15 to-transparent"/>
-        <div className="container-shell relative flex min-h-[620px] items-center py-20 md:min-h-[690px]">
-          <div className="max-w-[580px] text-white">
-            <p className="eyebrow mb-6">THE NEW EVERYDAY</p>
-            <h1 className="display-title text-6xl leading-[.98] md:text-[88px]">Feel good.<br/>Be <em>you.</em></h1>
-            <p className="mt-7 max-w-[360px] text-sm leading-7 text-white/85">Thoughtful essentials designed to move with you, made for the way you live every day.</p>
-            <a href="#shop" className="mt-9 inline-flex items-center gap-8 bg-white px-7 py-4 text-[10px] font-bold uppercase tracking-[.18em] text-[#24211f] transition hover:bg-[#a65c45] hover:text-white">Explore the collection <ArrowUpRight size={15}/></a>
-          </div>
-        </div>
-        <div className="absolute bottom-7 right-8 hidden items-center gap-3 text-[9px] uppercase tracking-[.2em] text-white md:flex">Scroll to discover <ArrowDown size={14}/></div>
-      </section>
+    {bannerSections.map((section:any)=><section key={section.id} style={{order:Number(section.sort_order||2)}} className="relative my-8 overflow-hidden bg-[#302625] py-16 text-white md:py-24">{section.settings?.image_url&&<div className="absolute inset-0 bg-cover bg-center opacity-40" style={{backgroundImage:"url('"+section.settings.image_url+"')"}}/>}<div className="container-shell relative"><p className="eyebrow mb-3 text-[#d8a49b]">{section.subtitle}</p><h2 className="display-title max-w-3xl text-4xl md:text-6xl">{section.title}</h2><p className="mt-4 max-w-xl text-sm leading-7 text-white/75">{section.body}</p>{section.settings?.cta_label&&<Link href={section.settings?.cta_url||"/shop"} className="mt-7 inline-flex bg-[#fbf6f1] px-6 py-3 text-[9px] font-bold uppercase tracking-widest text-[#302625]">{section.settings.cta_label}</Link>}</div></section>)}
 
-      <section className="container-shell py-20 md:py-28" id="collections">
-        <div className="mb-10 flex items-end justify-between gap-4"><div><p className="eyebrow mb-3 text-[#a65c45]">A WORLD OF COMFORT</p><h2 className="display-title text-4xl md:text-5xl">Find your everyday.</h2></div><a href="#shop" className="hidden items-center gap-2 text-[10px] font-bold uppercase tracking-widest md:flex">View all <ArrowRight size={14}/></a></div>
-        <div className="grid gap-4 md:grid-cols-3">{displayCategories.map((item, index) => <a href={item.slug ? `/collections/${item.slug}` : "#shop"} key={item.name} className="image-zoom group relative h-[430px] overflow-hidden bg-[#e8e1d8] md:h-[500px]"><img src={item.image} alt="" className="h-full w-full object-cover"/><div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent"/><div className="absolute bottom-7 left-7 text-white"><p className="mb-2 text-[9px] uppercase tracking-[.2em]">{item.detail}</p><h3 className="display-title text-4xl">{item.name}</h3><span className="mt-4 inline-flex items-center gap-3 text-[9px] font-bold uppercase tracking-[.18em]">Discover <ArrowUpRight size={14}/></span></div></a>)}</div>
-      </section>
+    {(!collectionSection||collectionSection.is_visible)&&<section style={{order:Number(collectionSection?.sort_order??2)}} className="container-shell py-16 md:py-24">
+      <div className="mb-9 flex items-end justify-between"><div><p className="eyebrow mb-3 text-[#ad6963]">{collectionSection?.subtitle||"FIND YOUR FEEL-GOOD"}</p><h2 className="display-title text-4xl md:text-6xl">{collectionSection?.title||"The collections."}</h2></div><Link href="/shop" className="hidden items-center gap-2 text-[9px] font-bold uppercase tracking-widest sm:flex">Shop everything <ArrowRight size={14}/></Link></div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {displayCategories.map((item:any, i:number)=><Link key={item.slug} href={`/collections/${item.slug}`} className={`category-tile group relative overflow-hidden bg-[#e9ded7] ${i===0 ? "sm:row-span-2 sm:h-[680px]" : "h-[330px] md:h-[330px]"}`}><img src={item.image} alt={item.title} className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.045]"/><div className="absolute inset-0 bg-gradient-to-t from-[#211817]/65 via-transparent to-transparent"/><div className="absolute bottom-6 left-6 text-white md:bottom-8 md:left-8"><p className="mb-2 text-[9px] uppercase tracking-[.2em] text-white/75">{item.subtitle}</p><h3 className="display-title text-4xl md:text-5xl">{item.title}</h3><span className="mt-4 inline-flex items-center gap-3 text-[9px] font-bold uppercase tracking-[.18em]">Discover <ArrowUpRight size={14}/></span></div></Link>)}
+      </div>
+    </section>}
 
-      <section className="bg-[#eeeae3] py-20 md:py-24" id="shop">
-        <div className="container-shell">
-          <div className="mb-10 flex items-end justify-between"><div><p className="eyebrow mb-3 text-[#a65c45]">THE ZORIX SELECTION</p><h2 className="display-title text-4xl md:text-5xl">Considered essentials.</h2></div><a href="/shop" className="hidden items-center gap-2 text-[10px] font-bold uppercase tracking-widest sm:flex">Shop all <ArrowRight size={14}/></a></div>
-          {products.length ? <div className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6">{products.map((product) => <article key={product.id}><a href={`/products/${product.slug}`} className="image-zoom group relative mb-4 block aspect-[3/4] overflow-hidden bg-[#ddd5ca]">{product.image_url ? <img src={product.image_url} alt={product.title} className="h-full w-full object-cover"/> : <div className="flex h-full items-center justify-center text-xs text-[#8b847c]">Image coming soon</div>}{Boolean(product.featured) && <span className="absolute left-3 top-3 bg-[#f7f5f1] px-2 py-1 text-[8px] font-bold tracking-[.14em]">FEATURED</span>}<span className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-[#f7f5f1] opacity-0 transition group-hover:opacity-100"><ArrowUpRight size={17}/></span></a><h3 className="text-sm font-semibold md:text-base">{product.title}</h3><p className="mt-2 text-xs text-[#716b64]">Rs. {Math.round((product.price_paisa || 0) / 100).toLocaleString("en-PK")}</p></article>)}</div> : <p className="py-12 text-center text-sm text-[#716b64]">Products are temporarily unavailable. Please check back shortly.</p>}
-        </div>
-      </section>
+    {(!featuredSection||featuredSection.is_visible)&&<section style={{order:Number(featuredSection?.sort_order??3)}} className="bg-[#f0e9e4] py-16 md:py-24">
+      <div className="container-shell"><div className="mb-10 flex items-end justify-between"><div><p className="eyebrow mb-3 text-[#ad6963]">{featuredSection?.subtitle||"THE ZORIX SELECTION"}</p><h2 className="display-title text-4xl md:text-6xl">{featuredSection?.title||"A little something lovely."}</h2></div><Link href="/shop" className="hidden items-center gap-2 text-[9px] font-bold uppercase tracking-widest sm:flex">View all <ArrowRight size={14}/></Link></div>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4 md:gap-6">{displayEdits.map((p:any)=><article key={p.name}><Link href={p.slug?"/products/"+p.slug:"/shop"} className="image-zoom group relative mb-4 block aspect-[3/4] overflow-hidden bg-[#e5d9d2]"><img src={p.image} alt={p.name} className="h-full w-full object-cover"/><span className="absolute left-3 top-3 bg-[#fbf8f5] px-2 py-1.5 text-[8px] font-bold tracking-[.13em]">{p.label}</span><span className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-[#fbf8f5] opacity-0 transition group-hover:opacity-100"><ArrowUpRight size={17}/></span></Link><p className="mb-1 text-[9px] uppercase tracking-[.14em] text-[#9b827b]">{p.detail}</p><h3 className="text-xs font-semibold md:text-sm">{p.name}</h3><p className="mt-2 text-xs text-[#76635e]">{p.price}</p></article>)}</div>
+        {!liveProducts.length&&<p className="mt-8 text-[9px] uppercase tracking-wider text-[#927e77]">Editorial preview · Product names, prices and images are temporary.</p>}
+      </div>
+    </section>}
 
-      <section className="container-shell grid gap-10 py-20 md:grid-cols-2 md:items-center md:py-28" id="story">
-        <div className="relative h-[440px] overflow-hidden bg-[#e4d9cf]"><img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1200&q=85" alt="ZORIX editorial campaign" className="h-full w-full object-cover"/></div>
-        <div className="max-w-[470px] md:pl-10"><p className="eyebrow mb-4 text-[#a65c45]">MADE FOR REAL LIFE</p><h2 className="display-title text-5xl leading-[1.05] md:text-6xl">Your comfort.<br/><em>Your kind of confidence.</em></h2><p className="mt-6 text-sm leading-7 text-[#716b64]">We believe the best pieces are the ones that feel right. ZORIX is building a thoughtful edit of everyday essentials, with comfort at the centre of everything.</p><a href="#collections" className="mt-8 inline-flex items-center gap-4 border-b border-[#24211f] pb-2 text-[10px] font-bold uppercase tracking-[.18em]">Get to know ZORIX <ArrowRight size={14}/></a></div>
-      </section>
+    {(!editorialSection||editorialSection.is_visible)&&<section style={{order:Number(editorialSection?.sort_order??4)}} className="container-shell grid gap-10 py-16 md:grid-cols-2 md:items-center md:gap-20 md:py-24">
+      <div className="relative h-[430px] overflow-hidden bg-[#e8dcd5] md:h-[580px]"><img src={editorialSection?.settings?.image_url||"https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1200&q=88"} alt="ZORIX everyday editorial" className="h-full w-full object-cover"/></div>
+      <div className="max-w-[490px]"><p className="eyebrow mb-4 text-[#ad6963]">{editorialSection?.subtitle||"MADE FOR THE WAY YOU FEEL"}</p><h2 className="display-title text-5xl leading-[1.04] md:text-7xl">{editorialSection?.title||<>Your body.<br/><em>Your comfort.</em><br/>Your rules.</>}</h2><p className="mt-7 text-sm leading-8 text-[#766b66]">{editorialSection?.body||"From slow mornings to your strongest moves, ZORIX brings together the pieces that make everyday dressing feel effortless. No fuss. Just feel-good essentials."}</p><Link href="/about" className="mt-8 inline-flex items-center gap-4 border-b border-[#302625] pb-2 text-[9px] font-bold uppercase tracking-[.18em]">Our story <ArrowRight size={14}/></Link></div>
+    </section>}
 
-      <section className="bg-[#292522] px-6 py-16 text-center text-white md:py-20"><p className="eyebrow mb-4 text-[#d6a28e]">STAY IN THE KNOW</p><h2 className="display-title text-4xl md:text-5xl">Good things, occasionally.</h2><p className="mx-auto mt-4 max-w-md text-xs leading-6 text-white/65">Sign up for first looks, new arrivals and a little inspiration for your everyday.</p><form className="mx-auto mt-8 flex max-w-md border-b border-white/40 pb-3"><input type="email" placeholder="Your email address" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-white/50"/><button type="button" className="text-[10px] font-bold uppercase tracking-widest">Join <ArrowRight className="ml-2 inline" size={14}/></button></form></section>
-      <footer className="bg-[#f7f5f1]"><div className="container-shell flex flex-col gap-8 py-10 md:flex-row md:items-center md:justify-between"><a href="#" className="text-2xl font-black tracking-[.2em]">ZORIX<span className="text-[#a65c45]">.</span></a><p className="text-[10px] text-[#8b847c]">Comfort. Confidence. Everyday.</p><div className="flex items-center gap-5 text-[10px] uppercase tracking-widest"><a href="#shop">Shop</a><a href="#story">About</a><a href="mailto:hello@zorix.fit">Contact</a><a href="#" aria-label="Instagram"><Instagram size={16}/></a></div><p className="text-[10px] text-[#8b847c]">© {new Date().getFullYear()} ZORIX. All rights reserved.</p></div></footer>
-    </main>
-  );
+    {(!newsletterSection||newsletterSection.is_visible)&&<section style={{order:Number(newsletterSection?.sort_order??5)}} className="bg-[#302625] px-6 py-16 text-center text-white md:py-24"><p className="eyebrow mb-4 text-[#d8a49b]">{newsletterSection?.subtitle||"A LITTLE LOVE IN YOUR INBOX"}</p><h2 className="display-title text-4xl md:text-6xl">{newsletterSection?.title||"Stay close to comfort."}</h2><p className="mx-auto mt-4 max-w-md text-xs leading-7 text-white/65">{newsletterSection?.body||"Be first to know about new collections, special edits and everything happening at ZORIX."}</p><form className="mx-auto mt-8 flex max-w-md border-b border-white/40 pb-3"><input type="email" placeholder="Your email address" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-white/50"/><button type="button" className="text-[9px] font-bold uppercase tracking-widest">Sign up <ArrowRight className="ml-2 inline" size={14}/></button></form></section>}
+    </div>
+    <SiteFooter/>
+  </main>;
 }

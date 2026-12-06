@@ -1,33 +1,58 @@
-# ZORIX — Custom Commerce
+# ZORIX.fit — Custom Commerce Platform
 
-A custom-built fashion and everyday essentials storefront for ZORIX.
+ZORIX.fit is a custom e-commerce platform for fashion and everyday essentials. It includes a Next.js storefront, a secure admin workspace, a Cloudflare commerce API, and a D1 database.
 
-## Tech stack
+## Technology
 
-- Next.js App Router
-- React + TypeScript
-- Tailwind CSS v4
-- Lucide icons
+- Next.js App Router, React 19 and TypeScript
+- Tailwind CSS v4 and Lucide icons
+- Cloudflare Workers for commerce APIs
+- Cloudflare D1 for products, collections, customers' orders, content and analytics
+- Cloudinary for product and storefront imagery
+- Vercel for the storefront deployment
 
-## Getting started
+## Main modules
 
-1. Install Node.js 20.9 or later.
-2. Install dependencies: `npm install`
-3. Start the development server: `npm run dev`
-4. Open http://localhost:3000
+- Storefront: homepage, shop, collections, product details, cart and COD checkout
+- Admin: overview, products, variants, collections, orders, analytics, visitors, content, media, newsletter, admin users, themes and settings
+- Backend: authenticated admin APIs, public storefront APIs, inventory updates, COD orders, email alerts and optional WhatsApp Cloud API alerts
 
-## Available scripts
+## Project structure
 
-- `npm run dev` — local development
-- `npm run build` — production build
-- `npm run start` — run production server
-- `npm run lint` — lint the codebase
-- `npm run typecheck` — TypeScript validation
+See [docs/PROJECT-MAP.md](docs/PROJECT-MAP.md) for the complete folder map, routes, API flow and active Worker entrypoint.
 
-## Project status
+## Local development
 
-The initial storefront foundation is in place. Product data, authentication, admin tools, checkout, order management, and database integration will be added in subsequent development stages.
+Requirements: Node.js 20.9 or later.
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:3000.
+
+## Validation
+
+```bash
+npm run typecheck
+npm run lint
+npm run build
+```
+
+## Environment and services
+
+- Set `COMMERCE_API_URL` in the Vercel environment for the Cloudflare Worker origin.
+- Configure Cloudinary, SMTP and optional Meta WhatsApp Cloud API credentials as Cloudflare Worker bindings/secrets.
+- Keep real credentials out of source files and `.env.example`.
+- Worker configuration and D1 migrations are in `workers/commerce-api`.
+
+## Database and deployment notes
+
+The production D1 database already contains the `orders.is_deleted` soft-delete column. The initial schema migration also defines it for fresh databases. Check the target database and migration history before applying migrations; do not re-run the initial schema against an existing production database.
+
+The active Cloudflare Worker entrypoint is `workers/commerce-api/src/index.js`, configured in `workers/commerce-api/wrangler.toml`.
 
 ## Brand direction
 
-ZORIX uses an original visual identity and a premium, editorial fashion-store layout. Reference sites are for design direction only; third-party branding and photography are not copied.
+ZORIX uses an original visual identity and a premium editorial fashion-store layout. Reference websites are for design direction only; third-party branding and photography are not copied.
