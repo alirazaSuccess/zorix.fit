@@ -15,7 +15,7 @@ export default async function CollectionPage({params}:{params:Promise<{slug:stri
  const {slug}=await params; const fallback=collections[slug];
  const base=process.env.COMMERCE_API_URL?.replace(/\/$/,"");let live:any=null;
  if(base){try{const r=await fetch(base+"/v1/collections/"+encodeURIComponent(slug),{cache:"no-store"});if(r.ok)live=await r.json();}catch{}}
- const item=live?.collection?{title:live.collection.title,description:live.collection.description||"",image:live.collection.image_key?.startsWith("https://")?live.collection.image_key:fallback?.image||"",note:"ZORIX COLLECTION"}:fallback;
+ const item=live?.collection?{title:live.collection.title,description:live.collection.description||"",image:live.collection.image_key&&(live.collection.image_key.startsWith("https://")||live.collection.image_key.startsWith("/"))?live.collection.image_key:fallback?.image||"",note:"ZORIX COLLECTION"}:fallback;
  const products=(live?.products||[]).map((p:any)=>({...p,images:(()=>{try{return JSON.parse(p.images_json||"[]")}catch{return []}})()}));
  if(!item) return <main className="container-shell py-28 text-center"><h1 className="display-title text-6xl">Collection not found.</h1><Link href="/shop" className="mt-8 inline-block text-xs underline">Back to shop</Link></main>;
  return <main><SiteHeader/>
