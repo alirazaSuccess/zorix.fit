@@ -5,7 +5,7 @@ import {Heart,Menu,Search,ShoppingBag,X,ChevronDown} from "lucide-react";
 type MenuLink={id?:string;label:string;url:string;children?:MenuLink[]};
 type NavData={settings?:Record<string,string>;collections?:{title:string;slug:string;description?:string}[];pages?:{title:string;slug:string}[]};
 export function SiteHeader(){
- const [menuOpen,setMenuOpen]=useState(false),[shopOpen,setShopOpen]=useState(false),[pagesOpen,setPagesOpen]=useState(false),[nav,setNav]=useState<NavData>({}),[cartCount,setCartCount]=useState(0);
+ const [menuOpen,setMenuOpen]=useState(false),[shopOpen,setShopOpen]=useState(false),[pagesOpen,setPagesOpen]=useState(false),[customOpenId,setCustomOpenId]=useState<string|null>(null),[nav,setNav]=useState<NavData>({}),[cartCount,setCartCount]=useState(0);
  useEffect(()=>{fetch("/api/storefront/navigation",{cache:"no-store"}).then(r=>r.json()).then(setNav).catch(()=>{});const sync=()=>{try{const items=JSON.parse(localStorage.getItem("zorix_cart")||"[]");setCartCount(Array.isArray(items)?items.reduce((n:any,x:any)=>n+(Number(x.quantity)||0),0):0);}catch{setCartCount(0);}};sync();window.addEventListener("zorix-cart-change",sync);window.addEventListener("storage",sync);return()=>{window.removeEventListener("zorix-cart-change",sync);window.removeEventListener("storage",sync);};},[]);
  useEffect(()=>{if(!menuOpen)return;const previous=document.body.style.overflow;document.body.style.overflow="hidden";return()=>{document.body.style.overflow=previous;};},[menuOpen]);
  const cfg=nav.settings||{};
@@ -57,7 +57,7 @@ export function SiteHeader(){
         {!pages.length&&<Link href="/about" onClick={()=>setMenuOpen(false)} className="font-medium text-[#55504e]">Our story</Link>}
        </div>}
       </div>
-      {customLinks.map((l,i)=><div key={l.id||i} className="border-b border-[#e9dfd9]"><div className="flex items-center justify-between py-4"><Link href={l.url} onClick={()=>setMenuOpen(false)} className="transition-colors hover:text-[#a65b55]">{l.label}</Link>{!!l.children?.length&&<button type="button" aria-label={"Expand "+l.label} onClick={()=>setPagesOpen(v=>!v)}><ChevronDown size={14}/></button>}</div>{!!l.children?.length&&pagesOpen&&<div className="grid gap-3 border-l border-[#d9b5ae] pb-4 pl-4 text-[10px] tracking-[.12em]">{l.children.map((child,j)=><Link key={child.id||j} href={child.url} onClick={()=>setMenuOpen(false)} className="text-[#55504e] hover:text-[#a65b55]">{child.label}</Link>)}</div>}</div>)}
+      {customLinks.map((l,i)=><div key={l.id||i} className="border-b border-[#e9dfd9]"><div className="flex items-center justify-between py-4"><Link href={l.url} onClick={()=>setMenuOpen(false)} className="transition-colors hover:text-[#a65b55]">{l.label}</Link>{!!l.children?.length&&<button type="button" aria-label={"Expand "+l.label} onClick={()=>setCustomOpenId(v=>v===(l.id||String(i))?null:(l.id||String(i)))}><ChevronDown size={14}/></button>}</div>{!!l.children?.length&&customOpenId===(l.id||String(i))&&<div className="grid gap-3 border-l border-[#d9b5ae] pb-4 pl-4 text-[10px] tracking-[.12em]">{l.children.map((child,j)=><Link key={child.id||j} href={child.url} onClick={()=>setMenuOpen(false)} className="text-[#55504e] hover:text-[#a65b55]">{child.label}</Link>)}</div>}</div>)}
      </div>
     </div>
     <div className="shrink-0 border-t border-[#e9dfd9] bg-white px-6 py-5">
