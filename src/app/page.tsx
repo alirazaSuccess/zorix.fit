@@ -29,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
           description: "Discover thoughtfully designed lingerie, sleepwear and everyday essentials by ZORIX.",
           url: "https://zorix.fit",
           siteName: "ZORIX",
-          images: ["/assets/home-page-banner.jpg"],
+          images: ["https://res.cloudinary.com/uveuhfoo/image/upload/v1796846005/zorix/site/banners/home-page-banner-4a66a312.webp"],
           type: "website"
         }
       }
@@ -42,7 +42,7 @@ export async function generateMetadata(): Promise<Metadata> {
           description: "A new expression of comfort, confidence and everyday elegance. Coming soon.",
           url: "https://zorix.fit",
           siteName: "ZORIX",
-          images: ["/assets/home-page-banner.jpg"],
+          images: ["https://res.cloudinary.com/uveuhfoo/image/upload/v1796846005/zorix/site/banners/home-page-banner-4a66a312.webp"],
           type: "website"
         }
       };
