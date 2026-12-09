@@ -99,7 +99,7 @@ export function ComingSoonPage() {
             </div>
             <div className="flex items-center gap-3">
               <a href={tiktokUrl} target="_blank" rel="noreferrer" aria-label="ZORIX on TikTok" className="flex h-11 w-11 items-center justify-center rounded-full border border-[#d9cec5] !text-[#211c19] transition-colors hover:border-[#211c19] hover:bg-[#211c19] hover:!text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#a77e6b]"><Music2 size={17}/></a>
-              <a href={instagramUrl} target="_blank" rel="noreferrer" aria-label="ZORIX on Instagram" className="flex h-11 w-11 items-center justify-center rounded-full border border-[#d9cec5] transition hover:border-[#211c19] hover:bg-[#211c19] hover:text-white"><Instagram size={17}/></a>
+              <a href={instagramUrl} target="_blank" rel="noreferrer" aria-label="ZORIX on Instagram" className="flex h-11 w-11 items-center justify-center rounded-full border border-[#d9cec5] !text-[#211c19] transition-colors hover:border-[#211c19] hover:bg-[#211c19] hover:!text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#a77e6b]"><Instagram size={17}/></a>
               {facebookUrl && <a href={facebookUrl} target="_blank" rel="noreferrer" aria-label="ZORIX on Facebook" className="flex h-11 w-11 items-center justify-center rounded-full border border-[#d9cec5] transition hover:border-[#211c19] hover:bg-[#211c19] hover:text-white"><Facebook size={17}/></a>}
               <span className="ml-2 text-[9px] uppercase tracking-[.16em] text-[#887b72]">@zorix992</span>
             </div>
