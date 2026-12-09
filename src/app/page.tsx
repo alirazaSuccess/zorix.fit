@@ -1,87 +1,130 @@
+import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { SiteHeader } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
+import { ArrowDown, ArrowUpRight, Instagram, Music2, Facebook, Sparkles } from "lucide-react";
 
-const categories = [
-  { title: "Night Suits", subtitle: "Soft nights. Beautiful mornings.", slug: "night-suits", image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1000&q=88", tone: "warm" },
-  { title: "Bras", subtitle: "Everyday support, elevated.", slug: "bras", image: "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1000&q=88", tone: "rose" },
-  { title: "Underwear", subtitle: "The essentials you'll live in.", slug: "underwear", image: "https://images.unsplash.com/photo-1525507119028-ed4c629a60a3?auto=format&fit=crop&w=1000&q=88", tone: "sand" },
-  { title: "Sport Bras", subtitle: "Made to move with you.", slug: "sport-bras", image: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=1000&q=88", tone: "dark" },
-  { title: "Sport Underwear", subtitle: "Performance meets comfort.", slug: "sport-underwear", image: "https://images.unsplash.com/photo-1518310383802-640c2de311b2?auto=format&fit=crop&w=1000&q=88", tone: "dark" }
-];
+export const metadata: Metadata = {
+  title: "ZORIX — Something Beautiful Is Coming",
+  description: "A new expression of comfort, confidence and everyday elegance. ZORIX is coming soon.",
+  alternates: { canonical: "https://zorix.fit" },
+  openGraph: {
+    title: "ZORIX — Something Beautiful Is Coming",
+    description: "A new expression of comfort, confidence and everyday elegance. Coming soon.",
+    url: "https://zorix.fit",
+    siteName: "ZORIX",
+    images: ["/assets/home-page-banner.jpg"],
+    type: "website"
+  }
+};
 
-const edits = [
-  { name: "The Soft Touch Night Suit", detail: "Nightwear · Relaxed fit", price: "Rs. 2,490", label: "BESTSELLER", image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=850&q=88" },
-  { name: "Everyday Comfort Bra", detail: "Bras · All-day comfort", price: "Rs. 1,690", label: "EVERYDAY EDIT", image: "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=850&q=88" },
-  { name: "Second Skin Brief", detail: "Underwear · Soft stretch", price: "Rs. 890", label: "CUSTOMER FAVOURITE", image: "https://images.unsplash.com/photo-1525507119028-ed4c629a60a3?auto=format&fit=crop&w=850&q=88" },
-  { name: "Move With You Set", detail: "Activewear · Sport collection", price: "Rs. 2,990", label: "NEW SEASON", image: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=850&q=88" }
-];
+const tiktokUrl = "https://www.tiktok.com/@zorix992";
+const instagramUrl = "https://www.instagram.com/zorix_992/";
+const facebookUrl = process.env.NEXT_PUBLIC_FACEBOOK_URL;
 
-async function getLiveCollections(){
- const base=process.env.COMMERCE_API_URL?.replace(/\/$/,"");
- if(!base)return [];
- try{const r=await fetch(base+"/v1/collections",{cache:"no-store"});if(!r.ok)return [];const j=await r.json();return j.data||[];}catch{return [];}
-}
+export default function ComingSoonPage() {
+  return (
+    <main className="min-h-screen overflow-hidden bg-[#f8f5f0] text-[#201c1a]">
+      <div className="relative mx-auto flex min-h-screen max-w-[1600px] flex-col px-5 sm:px-8 lg:px-12">
+        <header className="relative z-20 flex items-center justify-between py-5 sm:py-7">
+          <Link href="/" aria-label="ZORIX home" className="inline-flex items-center">
+            <Image src="/assets/Logo%20Black.png" alt="ZORIX" width={220} height={120} priority className="h-[62px] w-auto object-contain sm:h-[78px]" />
+          </Link>
+          <span className="hidden items-center gap-2 text-[9px] font-semibold uppercase tracking-[.28em] text-[#81766e] sm:flex">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#a77c69]" /> A new chapter is unfolding
+          </span>
+          <a href="#stay-connected" className="border-b border-[#8e776a] pb-1 text-[9px] font-semibold uppercase tracking-[.2em] transition hover:text-[#9b6d5c]">
+            Stay connected
+          </a>
+        </header>
 
-async function getLiveProducts(){
- const base=process.env.COMMERCE_API_URL?.replace(/\/$/,"");
- if(!base)return [];
- try{const r=await fetch(base+"/v1/products?limit=4",{cache:"no-store"});if(!r.ok)return [];const j=await r.json();return Array.isArray(j.data)?j.data:[];}catch{return [];}
-}
+        <section className="relative grid flex-1 items-center gap-10 pb-12 pt-3 lg:grid-cols-[.86fr_1.14fr] lg:gap-14 lg:pb-16">
+          <div className="relative z-10 order-2 max-w-[590px] pb-5 lg:order-1 lg:pb-0">
+            <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-[#e3d9d0] bg-white/60 px-4 py-2 text-[9px] font-semibold uppercase tracking-[.22em] text-[#92796b]">
+              <Sparkles size={12} strokeWidth={1.5} /> Coming soon
+            </div>
+            <p className="mb-5 text-[10px] font-semibold uppercase tracking-[.32em] text-[#a27b69]">The feeling of being you</p>
+            <h1 className="font-serif text-[clamp(3.5rem,7.2vw,7.2rem)] leading-[.91] tracking-[-.065em] text-[#211c19]">
+              Comfort, <em className="font-normal text-[#a77e6b]">reimagined.</em>
+            </h1>
+            <p className="mt-7 max-w-[420px] text-[13px] leading-7 text-[#766b64] sm:text-sm sm:leading-8">
+              A thoughtful world of intimate essentials, made to celebrate comfort, confidence and the beauty of your everyday. Something special is on its way.
+            </p>
+            <div className="mt-9 flex flex-wrap items-center gap-4">
+              <a href="#stay-connected" className="group inline-flex items-center gap-8 bg-[#211c19] px-6 py-4 text-[9px] font-semibold uppercase tracking-[.2em] text-white transition hover:bg-[#a77e6b]">
+                Follow our journey <ArrowUpRight size={15} className="transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
+              </a>
+              <span className="text-[9px] uppercase tracking-[.18em] text-[#9a8d84]">Launching soon · zorix.fit</span>
+            </div>
+            <div className="mt-14 hidden items-center gap-4 text-[9px] uppercase tracking-[.22em] text-[#9a8d84] lg:flex">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[#d9cec5]"><ArrowDown size={14}/></span>
+              A little more about us
+            </div>
+          </div>
 
-async function getHomepageSections(){
- const base=process.env.COMMERCE_API_URL?.replace(/\/$/,"");
- if(!base)return [];
- try{const r=await fetch(base+"/v1/content/homepage",{cache:"no-store"});if(!r.ok)return [];const j=await r.json();return j.data||[];}catch{return [];}
-}
+          <div className="relative order-1 min-h-[390px] overflow-hidden bg-[#e8ddd4] sm:min-h-[520px] lg:order-2 lg:min-h-[690px]">
+            <Image src="/assets/home-page-banner.jpg" alt="ZORIX campaign banner" fill priority sizes="(max-width: 1024px) 100vw, 58vw" className="object-cover object-center" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#211c19]/25 via-transparent to-white/5" />
+            <div className="absolute bottom-5 left-5 flex items-center gap-3 text-white sm:bottom-8 sm:left-8">
+              <span className="h-px w-8 bg-white/80" />
+              <span className="text-[8px] font-medium uppercase tracking-[.26em]">Feel good in every moment</span>
+            </div>
+            <div className="absolute right-5 top-5 border border-white/65 bg-[#f8f5f0]/80 px-3 py-2 text-[8px] font-semibold uppercase tracking-[.2em] text-[#443932] backdrop-blur-sm sm:right-7 sm:top-7">
+              Z · Est. 2026
+            </div>
+          </div>
+        </section>
 
-export default async function HomePage() {
-  const [cmsSections,liveCollections,liveProducts]=await Promise.all([getHomepageSections(),getLiveCollections(),getLiveProducts()]);
-  const displayEdits=liveProducts.length?liveProducts.slice(0,4).map((p:any)=>({name:p.title,detail:p.product_type||"ZORIX ESSENTIALS",price:"Rs. "+Math.round((p.price_paisa||0)/100).toLocaleString("en-PK"),label:p.featured?"FEATURED":"NEW EDIT",image:p.image_url||"",slug:p.slug})):edits;
-  const displayCategories=liveCollections.length?liveCollections.map((item:any,i:number)=>({title:item.title,subtitle:item.description||"Explore the collection.",slug:item.slug,image:item.image_key&&(item.image_key.startsWith("https://")||item.image_key.startsWith("/"))?item.image_key:categories[i%categories.length].image,tone:"warm"})):categories;
-  const heroSection=cmsSections.find((section:any)=>section.section_type==="hero");
-  const collectionSection=cmsSections.find((section:any)=>section.section_type==="collection_grid");
-  const featuredSection=cmsSections.find((section:any)=>section.section_type==="featured_products");
-  const editorialSection=cmsSections.find((section:any)=>section.section_type==="editorial");
-  const newsletterSection=cmsSections.find((section:any)=>section.section_type==="newsletter");
-  const bannerSections=cmsSections.filter((section:any)=>section.section_type==="banner"&&section.is_visible);
-  const heroImage=heroSection?.settings?.image_url||"https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=2200&q=90";
-  return <main>
-    <SiteHeader/>
-    <div className="flex flex-col">
-    {(!heroSection||heroSection.is_visible)&&<section style={{order:Number(heroSection?.sort_order??1)}} className="hero-editorial relative min-h-[590px] overflow-hidden md:min-h-[700px]">
-      <div className="absolute inset-0 bg-cover bg-[center_32%]" style={{backgroundImage:"url('"+heroImage+"')"}}/>
-      <div className="absolute inset-0 bg-gradient-to-r from-[#211817]/65 via-[#211817]/25 to-transparent"/>
-      <div className="container-shell relative flex min-h-[590px] items-center py-20 md:min-h-[700px]">
-        <div className="max-w-[560px] text-white"><p className="eyebrow mb-6 text-[#f0c9bf]">{heroSection?.subtitle||"THE ART OF FEELING GOOD"}</p><h1 className="display-title text-6xl leading-[.96] md:text-[92px]">{heroSection?.title||<>Comfort looks<br/>good on <em>you.</em></>}</h1><p className="mt-7 max-w-[370px] text-sm leading-7 text-white/85">{heroSection?.body||"Beautifully considered lingerie, sleepwear and active essentials for every version of you."}</p><Link href={heroSection?.settings?.cta_url||"/shop"} className="mt-9 inline-flex items-center gap-8 bg-[#fbf6f1] px-7 py-4 text-[9px] font-bold uppercase tracking-[.2em] text-[#302625]! transition hover:bg-[#b56d66] hover:text-white!">{heroSection?.settings?.cta_label||"Explore the collection"} <ArrowUpRight size={15}/></Link></div>
+        <section id="story" className="grid gap-8 border-t border-[#e5dcd4] py-12 sm:py-16 lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-16">
+          <div className="relative min-h-[260px] overflow-hidden bg-[#e7ddd5] sm:min-h-[360px]">
+            <Image src="/assets/about-page-banner.jpg" alt="ZORIX brand editorial" fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover object-center" />
+          </div>
+          <div className="max-w-[510px]">
+            <p className="mb-4 text-[9px] font-semibold uppercase tracking-[.28em] text-[#a27b69]">A new kind of everyday</p>
+            <h2 className="font-serif text-4xl leading-[1.02] tracking-[-.045em] sm:text-6xl">Made for your <em className="font-normal text-[#a77e6b]">own rhythm.</em></h2>
+            <p className="mt-6 text-[13px] leading-7 text-[#766b64] sm:text-sm sm:leading-8">
+              ZORIX is being created around one simple idea: what you wear should feel as good as it looks. We are bringing together considered details, effortless style and comfort you can come back to.
+            </p>
+            <div className="mt-7 flex items-center gap-3 text-[9px] font-semibold uppercase tracking-[.2em] text-[#8f7567]">
+              <span className="h-px w-8 bg-[#b99481]" /> The ZORIX point of view
+            </div>
+          </div>
+        </section>
+
+        <section className="relative mb-12 overflow-hidden bg-[#28211e] text-[#f8f5f0] sm:mb-16">
+          <div className="absolute inset-0 opacity-35">
+            <Image src="/assets/collection-banner-14.jpg" alt="" fill sizes="100vw" className="object-cover object-center" />
+          </div>
+          <div className="absolute inset-0 bg-[#211c19]/65" />
+          <div className="relative flex flex-col items-center px-6 py-14 text-center sm:py-20">
+            <p className="mb-4 text-[9px] font-semibold uppercase tracking-[.3em] text-[#d7b7a5]">The wait will be worth it</p>
+            <h2 className="max-w-2xl font-serif text-4xl leading-[1.02] tracking-[-.045em] sm:text-6xl">Your next favourite feeling is closer than you think.</h2>
+            <p className="mt-5 max-w-lg text-[12px] leading-6 text-white/75 sm:text-sm">Follow ZORIX for first looks, behind-the-scenes moments and launch updates.</p>
+            <a href="#stay-connected" className="mt-8 inline-flex items-center gap-5 border border-white/55 px-6 py-3.5 text-[9px] font-semibold uppercase tracking-[.2em] transition hover:bg-white hover:text-[#28211e]">
+              Find us on social <ArrowUpRight size={14}/>
+            </a>
+          </div>
+        </section>
+
+        <footer id="stay-connected" className="mt-auto border-t border-[#e5dcd4] py-8 sm:py-10">
+          <div className="flex flex-col gap-7 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-[9px] font-semibold uppercase tracking-[.28em] text-[#a27b69]">Stay in the loop</p>
+              <h2 className="mt-2 font-serif text-3xl tracking-[-.04em] sm:text-4xl">The story starts here.</h2>
+              <p className="mt-2 text-[11px] text-[#887b72]">Follow along. We cannot wait to meet you.</p>
+            </div>
+            <div className="flex items-center gap-3">
+              <a href={tiktokUrl} target="_blank" rel="noreferrer" aria-label="ZORIX on TikTok" className="flex h-11 w-11 items-center justify-center rounded-full border border-[#d9cec5] transition hover:border-[#211c19] hover:bg-[#211c19] hover:text-white"><Music2 size={17}/></a>
+              <a href={instagramUrl} target="_blank" rel="noreferrer" aria-label="ZORIX on Instagram" className="flex h-11 w-11 items-center justify-center rounded-full border border-[#d9cec5] transition hover:border-[#211c19] hover:bg-[#211c19] hover:text-white"><Instagram size={17}/></a>
+              {facebookUrl && <a href={facebookUrl} target="_blank" rel="noreferrer" aria-label="ZORIX on Facebook" className="flex h-11 w-11 items-center justify-center rounded-full border border-[#d9cec5] transition hover:border-[#211c19] hover:bg-[#211c19] hover:text-white"><Facebook size={17}/></a>}
+              <span className="ml-2 text-[9px] uppercase tracking-[.16em] text-[#887b72]">@zorix992</span>
+            </div>
+          </div>
+          <div className="mt-8 flex flex-col gap-2 border-t border-[#e5dcd4] pt-5 text-[8px] uppercase tracking-[.18em] text-[#a09288] sm:flex-row sm:items-center sm:justify-between">
+            <span>© {new Date().getFullYear()} ZORIX. All rights reserved.</span>
+            <span>Comfort · Confidence · Everyday</span>
+          </div>
+        </footer>
       </div>
-      <div className="absolute bottom-8 right-8 hidden text-[9px] uppercase tracking-[.2em] text-white/80 md:block">Discover your everyday · 01 / 05</div>
-    </section>}
-
-    {bannerSections.map((section:any)=><section key={section.id} style={{order:Number(section.sort_order||2)}} className="relative my-8 overflow-hidden bg-[#302625] py-16 text-white md:py-24">{section.settings?.image_url&&<div className="absolute inset-0 bg-cover bg-center opacity-40" style={{backgroundImage:"url('"+section.settings.image_url+"')"}}/>}<div className="container-shell relative"><p className="eyebrow mb-3 text-[#d8a49b]">{section.subtitle}</p><h2 className="display-title max-w-3xl text-4xl md:text-6xl">{section.title}</h2><p className="mt-4 max-w-xl text-sm leading-7 text-white/75">{section.body}</p>{section.settings?.cta_label&&<Link href={section.settings?.cta_url||"/shop"} className="mt-7 inline-flex bg-[#fbf6f1] px-6 py-3 text-[9px] font-bold uppercase tracking-widest text-[#302625]">{section.settings.cta_label}</Link>}</div></section>)}
-
-    {(!collectionSection||collectionSection.is_visible)&&<section style={{order:Number(collectionSection?.sort_order??2)}} className="container-shell py-16 md:py-24">
-      <div className="mb-9 flex items-end justify-between"><div><p className="eyebrow mb-3 text-[#ad6963]">{collectionSection?.subtitle||"FIND YOUR FEEL-GOOD"}</p><h2 className="display-title text-3xl md:text-5xl">{collectionSection?.title||"The collections."}</h2></div><Link href="/shop" className="hidden items-center gap-2 text-[9px] font-bold uppercase tracking-widest sm:flex">Shop everything <ArrowRight size={14}/></Link></div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {displayCategories.map((item:any, i:number)=><Link key={item.slug} href={`/collections/${item.slug}`} className={`category-tile group relative overflow-hidden bg-[#e9ded7] ${i===0 ? "sm:row-span-2 sm:h-[680px]" : "h-[330px] md:h-[330px]"}`}><img src={item.image} alt={item.title} className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.045]"/><div className="absolute inset-0 bg-gradient-to-t from-[#211817]/80 via-[#211817]/10 to-transparent"/><div className="absolute bottom-6 left-6 text-white md:bottom-8 md:left-8"><p className="mb-2 text-[9px] uppercase tracking-[.2em] text-white drop-shadow-[0_1px_5px_rgba(0,0,0,0.65)]">{item.subtitle}</p><h3 className="display-title text-3xl md:text-4xl drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]">{item.title}</h3><span className="mt-4 inline-flex items-center gap-3 text-[9px] font-bold uppercase tracking-[.18em]">Discover <ArrowUpRight size={14}/></span></div></Link>)}
-      </div>
-    </section>}
-
-    {(!featuredSection||featuredSection.is_visible)&&<section style={{order:Number(featuredSection?.sort_order??3)}} className="bg-[#f0e9e4] py-16 md:py-24">
-      <div className="container-shell"><div className="mb-10 flex items-end justify-between"><div><p className="eyebrow mb-3 text-[#ad6963]">{featuredSection?.subtitle||"THE ZORIX SELECTION"}</p><h2 className="display-title text-4xl md:text-6xl">{featuredSection?.title||"A little something lovely."}</h2></div><Link href="/shop" className="hidden items-center gap-2 text-[9px] font-bold uppercase tracking-widest sm:flex">View all <ArrowRight size={14}/></Link></div>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4 md:gap-6">{displayEdits.map((p:any)=><article key={p.name}><Link href={p.slug?"/products/"+p.slug:"/shop"} className="image-zoom group relative mb-4 block aspect-[3/4] overflow-hidden bg-[#e5d9d2]"><img src={p.image} alt={p.name} className="h-full w-full object-cover"/><span className="absolute left-3 top-3 bg-[#fbf8f5] px-2 py-1.5 text-[8px] font-bold tracking-[.13em]">{p.label}</span><span className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-[#fbf8f5] opacity-0 transition group-hover:opacity-100"><ArrowUpRight size={17}/></span></Link><p className="mb-1 text-[9px] uppercase tracking-[.14em] text-[#9b827b]">{p.detail}</p><h3 className="text-xs font-semibold md:text-sm">{p.name}</h3><p className="mt-2 text-xs text-[#76635e]">{p.price}</p></article>)}</div>
-        {!liveProducts.length&&<p className="mt-8 text-[9px] uppercase tracking-wider text-[#927e77]">Editorial preview · Product names, prices and images are temporary.</p>}
-      </div>
-    </section>}
-
-    {(!editorialSection||editorialSection.is_visible)&&<section style={{order:Number(editorialSection?.sort_order??4)}} className="container-shell grid gap-10 py-16 md:grid-cols-2 md:items-center md:gap-20 md:py-24">
-      <div className="relative h-[430px] overflow-hidden bg-[#e8dcd5] md:h-[580px]"><img src={editorialSection?.settings?.image_url||"https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1200&q=88"} alt="ZORIX everyday editorial" className="h-full w-full object-cover"/></div>
-      <div className="max-w-[490px]"><p className="eyebrow mb-4 text-[#ad6963]">{editorialSection?.subtitle||"MADE FOR THE WAY YOU FEEL"}</p><h2 className="display-title text-5xl leading-[1.04] md:text-7xl">{editorialSection?.title||<>Your body.<br/><em>Your comfort.</em><br/>Your rules.</>}</h2><p className="mt-7 text-sm leading-8 text-[#766b66]">{editorialSection?.body||"From slow mornings to your strongest moves, ZORIX brings together the pieces that make everyday dressing feel effortless. No fuss. Just feel-good essentials."}</p><Link href="/about" className="mt-8 inline-flex items-center gap-4 border-b border-[#302625] pb-2 text-[9px] font-bold uppercase tracking-[.18em]">Our story <ArrowRight size={14}/></Link></div>
-    </section>}
-
-    {(!newsletterSection||newsletterSection.is_visible)&&<section style={{order:Number(newsletterSection?.sort_order??5)}} className="bg-[#302625] px-6 py-16 text-center text-white md:py-24"><p className="eyebrow mb-4 text-[#d8a49b]">{newsletterSection?.subtitle||"A LITTLE LOVE IN YOUR INBOX"}</p><h2 className="display-title text-4xl md:text-6xl">{newsletterSection?.title||"Stay close to comfort."}</h2><p className="mx-auto mt-4 max-w-md text-xs leading-7 text-white/65">{newsletterSection?.body||"Be first to know about new collections, special edits and everything happening at ZORIX."}</p><form className="mx-auto mt-8 flex max-w-md border-b border-white/40 pb-3"><input type="email" placeholder="Your email address" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-white/50"/><button type="button" className="text-[9px] font-bold uppercase tracking-widest">Sign up <ArrowRight className="ml-2 inline" size={14}/></button></form></section>}
-    </div>
-    <SiteFooter/>
-  </main>;
+    </main>
+  );
 }
