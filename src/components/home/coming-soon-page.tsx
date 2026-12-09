@@ -12,7 +12,7 @@ export function ComingSoonPage() {
       <div className="relative mx-auto flex min-h-screen max-w-[1600px] flex-col px-5 sm:px-8 lg:px-12">
         <header className="relative z-20 flex items-center justify-between py-5 sm:py-7">
           <Link href="/" aria-label="ZORIX home" className="inline-flex items-center">
-            <Image src="/assets/Logo%20Black.png" alt="ZORIX" width={220} height={120} priority className="h-[62px] w-auto object-contain sm:h-[78px]" />
+            <Image src="https://res.cloudinary.com/uveuhfoo/image/upload/v1796844837/zorix/site/brand/logo-black-5e86e68c.webp" alt="ZORIX" width={220} height={120} priority className="h-[62px] w-auto object-contain sm:h-[78px]" />
           </Link>
           <span className="hidden items-center gap-2 text-[9px] font-semibold uppercase tracking-[.28em] text-[#81766e] sm:flex">
             <span className="h-1.5 w-1.5 rounded-full bg-[#a77c69]" /> A new chapter is unfolding
@@ -47,7 +47,7 @@ export function ComingSoonPage() {
           </div>
 
           <div className="relative order-1 min-h-[390px] overflow-hidden bg-[#e8ddd4] sm:min-h-[520px] lg:order-2 lg:min-h-[690px]">
-            <Image src="/assets/home-page-banner.jpg" alt="ZORIX campaign banner" fill priority sizes="(max-width: 1024px) 100vw, 58vw" className="object-cover object-center" />
+            <Image src="https://res.cloudinary.com/uveuhfoo/image/upload/v1796846005/zorix/site/banners/home-page-banner-4a66a312.webp" alt="ZORIX campaign banner" fill priority sizes="(max-width: 1024px) 100vw, 58vw" className="object-cover object-center" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#211c19]/25 via-transparent to-white/5" />
             <div className="absolute bottom-5 left-5 flex items-center gap-3 text-white sm:bottom-8 sm:left-8">
               <span className="h-px w-8 bg-white/80" />
@@ -61,7 +61,7 @@ export function ComingSoonPage() {
 
         <section id="story" className="grid gap-8 border-t border-[#e5dcd4] py-12 sm:py-16 lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-16">
           <div className="relative min-h-[260px] overflow-hidden bg-[#e7ddd5] sm:min-h-[360px]">
-            <Image src="/assets/about-page-banner.jpg" alt="ZORIX brand editorial" fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover object-center" />
+            <Image src="https://res.cloudinary.com/uveuhfoo/image/upload/v1796844853/zorix/site/banners/about-page-banner-533caca2.webp" alt="ZORIX brand editorial" fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover object-center" />
           </div>
           <div className="max-w-[510px]">
             <p className="mb-4 text-[9px] font-semibold uppercase tracking-[.28em] text-[#a27b69]">A new kind of everyday</p>
@@ -77,7 +77,7 @@ export function ComingSoonPage() {
 
         <section className="relative mb-12 overflow-hidden bg-[#28211e] text-[#f8f5f0] sm:mb-16">
           <div className="absolute inset-0 opacity-35">
-            <Image src="/assets/collection-banner-14.jpg" alt="" fill sizes="100vw" className="object-cover object-center" />
+            <Image src="https://res.cloudinary.com/uveuhfoo/image/upload/v1796844967/zorix/site/banners/collection-banner-14-7b59965d.webp" alt="" fill sizes="100vw" className="object-cover object-center" />
           </div>
           <div className="absolute inset-0 bg-[#211c19]/65" />
           <div className="relative flex flex-col items-center px-6 py-14 text-center sm:py-20">
