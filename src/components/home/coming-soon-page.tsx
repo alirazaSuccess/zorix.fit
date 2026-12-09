@@ -35,7 +35,7 @@ export function ComingSoonPage() {
               A thoughtful world of intimate essentials, made to celebrate comfort, confidence and the beauty of your everyday. Something special is on its way.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-4">
-              <a href="#stay-connected" className="group inline-flex items-center gap-8 bg-[#211c19] px-6 py-4 text-[9px] font-semibold uppercase tracking-[.2em] text-white transition hover:bg-[#a77e6b]">
+              <a href="#stay-connected" className="group inline-flex items-center gap-8 bg-[#211c19] px-6 py-4 text-[9px] font-semibold uppercase tracking-[.2em] !text-white transition-colors hover:bg-[#a77e6b] hover:!text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a77e6b]">
                 Follow our journey <ArrowUpRight size={15} className="transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
               </a>
               <span className="text-[9px] uppercase tracking-[.18em] text-[#9a8d84]">Launching soon · zorix.fit</span>
@@ -84,7 +84,7 @@ export function ComingSoonPage() {
             <p className="mb-4 text-[9px] font-semibold uppercase tracking-[.3em] text-[#d7b7a5]">The wait will be worth it</p>
             <h2 className="max-w-2xl font-serif text-4xl leading-[1.02] tracking-[-.045em] sm:text-6xl">Your next favourite feeling is closer than you think.</h2>
             <p className="mt-5 max-w-lg text-[12px] leading-6 text-white/75 sm:text-sm">Follow ZORIX for first looks, behind-the-scenes moments and launch updates.</p>
-            <a href="#stay-connected" className="mt-8 inline-flex items-center gap-5 border border-white/55 px-6 py-3.5 text-[9px] font-semibold uppercase tracking-[.2em] transition hover:bg-white hover:text-[#28211e]">
+            <a href="#stay-connected" className="mt-8 inline-flex items-center gap-5 border border-white/55 px-6 py-3.5 text-[9px] font-semibold uppercase tracking-[.2em] !text-white transition-colors hover:bg-white hover:!text-[#28211e] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
               Find us on social <ArrowUpRight size={14}/>
             </a>
           </div>
@@ -98,7 +98,7 @@ export function ComingSoonPage() {
               <p className="mt-2 text-[11px] text-[#887b72]">Follow along. We cannot wait to meet you.</p>
             </div>
             <div className="flex items-center gap-3">
-              <a href={tiktokUrl} target="_blank" rel="noreferrer" aria-label="ZORIX on TikTok" className="flex h-11 w-11 items-center justify-center rounded-full border border-[#d9cec5] transition hover:border-[#211c19] hover:bg-[#211c19] hover:text-white"><Music2 size={17}/></a>
+              <a href={tiktokUrl} target="_blank" rel="noreferrer" aria-label="ZORIX on TikTok" className="flex h-11 w-11 items-center justify-center rounded-full border border-[#d9cec5] !text-[#211c19] transition-colors hover:border-[#211c19] hover:bg-[#211c19] hover:!text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#a77e6b]"><Music2 size={17}/></a>
               <a href={instagramUrl} target="_blank" rel="noreferrer" aria-label="ZORIX on Instagram" className="flex h-11 w-11 items-center justify-center rounded-full border border-[#d9cec5] transition hover:border-[#211c19] hover:bg-[#211c19] hover:text-white"><Instagram size={17}/></a>
               {facebookUrl && <a href={facebookUrl} target="_blank" rel="noreferrer" aria-label="ZORIX on Facebook" className="flex h-11 w-11 items-center justify-center rounded-full border border-[#d9cec5] transition hover:border-[#211c19] hover:bg-[#211c19] hover:text-white"><Facebook size={17}/></a>}
               <span className="ml-2 text-[9px] uppercase tracking-[.16em] text-[#887b72]">@zorix992</span>
