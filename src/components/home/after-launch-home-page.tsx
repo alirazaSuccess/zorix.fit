@@ -39,7 +39,8 @@ async function getHomepageSections(){
 export async function AfterLaunchHomePage() {
   const [cmsSections,liveCollections,liveProducts]=await Promise.all([getHomepageSections(),getLiveCollections(),getLiveProducts()]);
   const displayEdits=liveProducts.length?liveProducts.slice(0,4).map((p:any)=>({name:p.title,detail:p.product_type||"ZORIX ESSENTIALS",price:"Rs. "+Math.round((p.price_paisa||0)/100).toLocaleString("en-PK"),label:p.featured?"FEATURED":"NEW EDIT",image:p.image_url||"",slug:p.slug})):edits;
-  const displayCategories=liveCollections.length?liveCollections.map((item:any,i:number)=>({title:item.title,subtitle:item.description||"Explore the collection.",slug:item.slug,image:item.image_key&&(item.image_key.startsWith("https://")||item.image_key.startsWith("/"))?item.image_key:categories[i%categories.length].image,tone:"warm"})):categories;
+  const homeCollections=liveCollections.filter((item:any)=>["bras","nighties","underwear","hot-nighties","best-sellers"].includes(item.slug));
+  const displayCategories=homeCollections.length?homeCollections.map((item:any,i:number)=>({title:item.title,subtitle:item.description||"Explore the collection.",slug:item.slug,image:item.image_key&&(item.image_key.startsWith("https://")||item.image_key.startsWith("/"))?item.image_key:categories[i%categories.length].image,tone:"warm"})):categories;
   const heroSection=cmsSections.find((section:any)=>section.section_type==="hero");
   const collectionSection=cmsSections.find((section:any)=>section.section_type==="collection_grid");
   const featuredSection=cmsSections.find((section:any)=>section.section_type==="featured_products");
