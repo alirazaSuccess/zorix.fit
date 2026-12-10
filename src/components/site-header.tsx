@@ -91,7 +91,7 @@ export function SiteHeader() {
             {menuOpen ? <X size={21} /> : <Menu size={21} />}
           </button>
 
-          <nav className="absolute left-1/2 top-1/2 z-10 hidden min-w-0 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-5 whitespace-nowrap text-[10px] font-semibold uppercase tracking-[.12em] lg:flex xl:gap-7" aria-label="Main navigation">
+          <nav className="absolute inset-x-0 top-0 z-10 hidden h-full min-w-0 items-center justify-center gap-5 whitespace-nowrap text-[10px] font-semibold uppercase tracking-[.12em] lg:flex xl:gap-7" aria-label="Main navigation">
             {links.map((link, index) => {
               const key = link.id || String(index);
               const hasGroups = Boolean(link.groups?.length);
