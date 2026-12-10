@@ -86,12 +86,12 @@ export function SiteHeader() {
         </div>
       )}
       <header className="sticky top-0 z-40 border-b border-[#e9dfd9] bg-white">
-        <div className="container-shell relative grid h-[76px] grid-cols-[1fr_auto_1fr] items-center">
+        <div className="container-shell relative grid h-[76px] grid-cols-[auto_1fr_auto] items-center gap-6">
           <button className="lg:hidden" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
             {menuOpen ? <X size={21} /> : <Menu size={21} />}
           </button>
 
-          <nav className="hidden min-w-0 items-center gap-4 whitespace-nowrap text-[9px] font-semibold uppercase tracking-[.13em] lg:flex xl:gap-5" aria-label="Main navigation">
+          <nav className="hidden min-w-0 items-center justify-center gap-5 whitespace-nowrap text-[10px] font-semibold uppercase tracking-[.12em] lg:flex xl:gap-7" aria-label="Main navigation">
             {links.map((link, index) => {
               const key = link.id || String(index);
               const hasGroups = Boolean(link.groups?.length);
@@ -104,20 +104,26 @@ export function SiteHeader() {
                   <button type="button" aria-expanded={isOpen} onClick={() => setDesktopOpenId(isOpen ? null : key)} className="flex items-center gap-1 py-7 transition hover:text-[#a65b55]">
                     {link.label}<ChevronDown size={12} className={"transition-transform " + (isOpen ? "rotate-180" : "")} />
                   </button>
-                  <div className={"absolute left-1/2 top-full z-50 w-[min(900px,calc(100vw-32px))] -translate-x-1/2 border border-[#eee7e3] bg-white px-8 py-7 shadow-xl " + (isOpen ? "block" : "hidden")}>
-                    <div className="grid gap-8" style={{ gridTemplateColumns: "repeat(" + Math.min(link.groups!.length, 4) + ", minmax(0, 1fr))" }}>
+                  <div className={"absolute left-1/2 top-full z-50 w-[min(1100px,calc(100vw-32px))] -translate-x-1/2 rounded-2xl border-2 border-[#ffd0df] bg-[#ffe8f0] px-8 py-7 shadow-xl " + (isOpen ? "block" : "hidden")}>
+                    <div className="grid items-start gap-7" style={{ gridTemplateColumns: "repeat(" + link.groups!.length + ", minmax(0, 1fr)) 256px" }}>
                       {link.groups!.map((group) => (
                         <div key={group.title}>
-                          <h3 className="mb-4 inline-block border-b border-[#d9aaa2] pb-2 text-[10px] font-bold uppercase tracking-[.16em] text-[#302625]">{group.title}</h3>
+                          <h3 className="mb-5 inline-block border-b-2 border-[#f34b9a] pb-2 text-[17px] font-bold tracking-tight text-[#302625]">{group.title}</h3>
                           <div className="grid gap-3">
                             {group.items.map((item) => (
-                              <Link key={item.url} href={item.url} onClick={() => setDesktopOpenId(null)} className="text-xs font-normal normal-case tracking-normal text-[#4c4b5a] transition-colors hover:text-[#a65b55]">{item.label}</Link>
+                              <Link key={item.url} href={item.url} onClick={() => setDesktopOpenId(null)} className="text-sm font-medium normal-case tracking-normal text-[#565363] transition-colors hover:text-[#a65b55]">{item.label}</Link>
                             ))}
                           </div>
                         </div>
                       ))}
+                      <div className="rounded-2xl bg-[#fff2f6] px-5 py-5 text-center shadow-xl">
+                        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=320&q=85" alt="ZORIX featured collection" className="mx-auto h-28 w-28 rounded-full object-cover shadow-md" />
+                        <h3 className="mt-4 text-xl font-bold leading-7 text-[#302625]">Exclusive {link.label} Collection</h3>
+                        <p className="mt-2 text-sm leading-5 text-[#625b68]">Discover comfort and style with our premium designs.</p>
+                        <Link href={link.url} onClick={() => setDesktopOpenId(null)} className="mt-4 inline-flex rounded-full bg-[#ed3294] px-5 py-2.5 text-xs font-bold text-white">Shop Now</Link>
+                      </div>
                     </div>
-                    <div className="mt-6 border-t border-[#eee7e3] pt-5 text-center">
+                    <div className="mt-6 border-t border-[#f5c8d9] pt-5 text-center">
                       <Link href={link.url} onClick={() => setDesktopOpenId(null)} className="text-[9px] font-bold uppercase tracking-[.18em] text-[#a65b55] hover:underline">Shop all {link.label} →</Link>
                     </div>
                   </div>
@@ -126,7 +132,7 @@ export function SiteHeader() {
             })}
           </nav>
 
-          <Link href="/" className="justify-self-center text-[27px] font-extrabold tracking-[.22em]" aria-label="ZORIX home">
+          <Link href="/" className="justify-self-start text-[27px] font-extrabold tracking-[.22em]" aria-label="ZORIX home">
             {logoUrl ? <img src={logoUrl} alt={logo} className="max-h-12 max-w-36 object-contain" /> : <>{logo}<span className="text-[#b56d66]">.</span></>}
           </Link>
 
