@@ -104,29 +104,31 @@ export function SiteHeader() {
                   <button type="button" aria-expanded={isOpen} onClick={() => setDesktopOpenId(isOpen ? null : key)} className="flex items-center gap-1 py-7 transition hover:text-[#a65b55]">
                     {link.label}<ChevronDown size={12} className={"transition-transform " + (isOpen ? "rotate-180" : "")} />
                   </button>
-                  <div className={"absolute left-4 right-4 top-full z-50 max-h-[calc(100vh-100px)] overflow-y-auto rounded-2xl border-2 border-[#ffd0df] bg-[#ffe8f0] px-5 py-6 shadow-xl sm:px-8 sm:py-7 " + (isOpen ? "block" : "hidden")}>
-                    <div className="grid items-start gap-5 xl:gap-7" style={{ gridTemplateColumns: "repeat(" + link.groups!.length + ", minmax(0, 1fr)) 240px" }}>
-                      {link.groups!.map((group) => (
-                        <div key={group.title}>
-                          <h3 className="mb-5 inline-block border-b-2 border-[#f34b9a] pb-2 text-[17px] font-bold tracking-tight text-[#302625]">{group.title}</h3>
-                          <div className="grid gap-3">
-                            {group.items.map((item) => (
-                              <Link key={item.url} href={item.url} onClick={() => setDesktopOpenId(null)} className="text-sm font-medium normal-case tracking-normal text-[#565363] transition-colors hover:text-[#a65b55]">{item.label}</Link>
-                            ))}
+                  <div className={"fixed left-1/2 top-[76px] z-[60] w-[min(1120px,calc(100vw-32px))] -translate-x-1/2 " + (isOpen ? "block" : "hidden")}>
+                    <div className="max-h-[calc(100vh-92px)] overflow-y-auto rounded-xl border border-[#e9e2dd] bg-white px-5 py-6 shadow-[0_18px_55px_rgba(42,30,25,0.14)] sm:px-8 sm:py-8">
+                      <div className="grid grid-cols-1 items-start gap-x-8 gap-y-7 sm:grid-cols-2 xl:grid-cols-[repeat(3,minmax(0,1fr))_230px]">
+                        {link.groups!.map((group) => (
+                          <div key={group.title} className="min-w-0">
+                            <h3 className="mb-5 inline-block border-b border-[#c99a8e] pb-2 text-[12px] font-bold uppercase tracking-[.13em] text-[#302625]">{group.title}</h3>
+                            <div className="grid gap-3.5">
+                              {group.items.map((item) => (
+                                <Link key={item.url} href={item.url} onClick={() => setDesktopOpenId(null)} className="w-fit max-w-full break-words text-[13px] font-medium normal-case tracking-normal text-[#625b57] transition-colors hover:text-[#a65b55]">{item.label}</Link>
+                              ))}
+                            </div>
                           </div>
+                        ))}
+                        <div className="flex min-w-0 flex-col justify-center rounded-lg border border-[#eee8e3] bg-[#faf8f6] px-5 py-6 sm:col-span-2 xl:col-span-1">
+                          <span className="text-[9px] font-bold uppercase tracking-[.2em] text-[#a65b55]">THE ZORIX EDIT</span>
+                          <h3 className="mt-3 text-xl font-semibold leading-7 tracking-tight text-[#302625]">Everyday comfort, elevated.</h3>
+                          <p className="mt-2 text-[13px] leading-5 text-[#706762]">Thoughtfully selected essentials made for comfort and confidence.</p>
+                          <Link href={link.url} onClick={() => setDesktopOpenId(null)} className="mt-5 inline-flex w-fit items-center border-b border-[#a65b55] pb-1 text-[10px] font-bold uppercase tracking-[.16em] text-[#302625] transition-colors hover:text-[#a65b55]">Explore {link.label} <span className="ml-2">→</span></Link>
                         </div>
-                      ))}
-                      <div className="rounded-2xl bg-[#fff2f6] px-4 py-5 text-center shadow-xl">
-                        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=320&q=85" alt="ZORIX featured collection" className="mx-auto h-24 w-24 rounded-full object-cover shadow-md" />
-                        <h3 className="mt-4 text-xl font-bold leading-7 text-[#302625]">Exclusive {link.label} Collection</h3>
-                        <p className="mt-2 text-sm leading-5 text-[#625b68]">Discover comfort and style with our premium designs.</p>
-                        <Link href={link.url} onClick={() => setDesktopOpenId(null)} className="mt-4 inline-flex rounded-full bg-[#ed3294] px-5 py-2.5 text-xs font-bold text-white">Shop Now</Link>
+                      </div>
+                      <div className="mt-7 border-t border-[#eee8e3] pt-4 text-right">
+                        <Link href={link.url} onClick={() => setDesktopOpenId(null)} className="text-[9px] font-bold uppercase tracking-[.18em] text-[#8b6258] hover:underline">Shop all {link.label} →</Link>
                       </div>
                     </div>
-                    <div className="mt-6 border-t border-[#f5c8d9] pt-5 text-center">
-                      <Link href={link.url} onClick={() => setDesktopOpenId(null)} className="text-[9px] font-bold uppercase tracking-[.18em] text-[#a65b55] hover:underline">Shop all {link.label} →</Link>
-                    </div>
-                  </div>
+                  </div>>
                 </div>
               );
             })}
