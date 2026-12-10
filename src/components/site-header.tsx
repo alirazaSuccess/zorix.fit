@@ -128,7 +128,7 @@ export function SiteHeader() {
                         <Link href={link.url} onClick={() => setDesktopOpenId(null)} className="text-[9px] font-bold uppercase tracking-[.18em] text-[#8b6258] hover:underline">Shop all {link.label} →</Link>
                       </div>
                     </div>
-                  </div>>
+                  </div>
                 </div>
               );
             })}
