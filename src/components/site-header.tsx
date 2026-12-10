@@ -86,12 +86,12 @@ export function SiteHeader() {
         </div>
       )}
       <header className="sticky top-0 z-40 border-b border-[#e9dfd9] bg-white">
-        <div className="container-shell relative grid h-[76px] grid-cols-[auto_1fr_auto] items-center gap-6">
-          <button className="lg:hidden" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
+        <div className="container-shell relative grid h-[76px] grid-cols-[auto_1fr_auto] items-center gap-4">
+          <button className="z-20 lg:hidden" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
             {menuOpen ? <X size={21} /> : <Menu size={21} />}
           </button>
 
-          <nav className="hidden min-w-0 items-center justify-center gap-5 whitespace-nowrap text-[10px] font-semibold uppercase tracking-[.12em] lg:flex xl:gap-7" aria-label="Main navigation">
+          <nav className="absolute left-1/2 top-1/2 z-10 hidden min-w-0 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-5 whitespace-nowrap text-[10px] font-semibold uppercase tracking-[.12em] lg:flex xl:gap-7" aria-label="Main navigation">
             {links.map((link, index) => {
               const key = link.id || String(index);
               const hasGroups = Boolean(link.groups?.length);
@@ -100,12 +100,12 @@ export function SiteHeader() {
               }
               const isOpen = desktopOpenId === key;
               return (
-                <div key={key} className="relative">
+                <div key={key} className="static">
                   <button type="button" aria-expanded={isOpen} onClick={() => setDesktopOpenId(isOpen ? null : key)} className="flex items-center gap-1 py-7 transition hover:text-[#a65b55]">
                     {link.label}<ChevronDown size={12} className={"transition-transform " + (isOpen ? "rotate-180" : "")} />
                   </button>
-                  <div className={"absolute left-1/2 top-full z-50 w-[min(1100px,calc(100vw-32px))] -translate-x-1/2 rounded-2xl border-2 border-[#ffd0df] bg-[#ffe8f0] px-8 py-7 shadow-xl " + (isOpen ? "block" : "hidden")}>
-                    <div className="grid items-start gap-7" style={{ gridTemplateColumns: "repeat(" + link.groups!.length + ", minmax(0, 1fr)) 256px" }}>
+                  <div className={"absolute left-4 right-4 top-full z-50 max-h-[calc(100vh-100px)] overflow-y-auto rounded-2xl border-2 border-[#ffd0df] bg-[#ffe8f0] px-5 py-6 shadow-xl sm:px-8 sm:py-7 " + (isOpen ? "block" : "hidden")}>
+                    <div className="grid items-start gap-5 xl:gap-7" style={{ gridTemplateColumns: "repeat(" + link.groups!.length + ", minmax(0, 1fr)) 240px" }}>
                       {link.groups!.map((group) => (
                         <div key={group.title}>
                           <h3 className="mb-5 inline-block border-b-2 border-[#f34b9a] pb-2 text-[17px] font-bold tracking-tight text-[#302625]">{group.title}</h3>
@@ -116,8 +116,8 @@ export function SiteHeader() {
                           </div>
                         </div>
                       ))}
-                      <div className="rounded-2xl bg-[#fff2f6] px-5 py-5 text-center shadow-xl">
-                        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=320&q=85" alt="ZORIX featured collection" className="mx-auto h-28 w-28 rounded-full object-cover shadow-md" />
+                      <div className="rounded-2xl bg-[#fff2f6] px-4 py-5 text-center shadow-xl">
+                        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=320&q=85" alt="ZORIX featured collection" className="mx-auto h-24 w-24 rounded-full object-cover shadow-md" />
                         <h3 className="mt-4 text-xl font-bold leading-7 text-[#302625]">Exclusive {link.label} Collection</h3>
                         <p className="mt-2 text-sm leading-5 text-[#625b68]">Discover comfort and style with our premium designs.</p>
                         <Link href={link.url} onClick={() => setDesktopOpenId(null)} className="mt-4 inline-flex rounded-full bg-[#ed3294] px-5 py-2.5 text-xs font-bold text-white">Shop Now</Link>
@@ -132,11 +132,11 @@ export function SiteHeader() {
             })}
           </nav>
 
-          <Link href="/" className="justify-self-start text-[27px] font-extrabold tracking-[.22em]" aria-label="ZORIX home">
+          <Link href="/" className="z-20 justify-self-start text-[27px] font-extrabold tracking-[.22em]" aria-label="ZORIX home">
             {logoUrl ? <img src={logoUrl} alt={logo} className="max-h-12 max-w-36 object-contain" /> : <>{logo}<span className="text-[#b56d66]">.</span></>}
           </Link>
 
-          <div className="flex items-center justify-self-end gap-4 sm:gap-5">
+          <div className="z-20 flex items-center justify-self-end gap-3 sm:gap-5">
             {showSearch && <Link href="/shop" aria-label="Search products"><Search size={19} strokeWidth={1.5} /></Link>}
             {showAccount && <Link href="/account" aria-label="Account" className="hidden sm:block"><Heart size={19} strokeWidth={1.5} /></Link>}
             {showCart && <Link href="/cart" aria-label="Shopping bag" className="relative"><ShoppingBag size={19} strokeWidth={1.5} /><span className="absolute -right-2 -top-2 flex h-4 w-4 items-center justify-center rounded-full bg-[#b56d66] text-[9px] text-white">{cartCount}</span></Link>}
