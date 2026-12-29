@@ -28,7 +28,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [authenticated, setAuthenticated] = useState(false);
   const isPublicAuthPage = pathname === "/admin/login" || pathname === "/admin/setup";
   const allowedAdminPaths = ["/admin", "/admin/products", "/admin/orders", "/admin/collections", "/admin/analytics", "/admin/content", "/admin/media", "/admin/visitors", "/admin/newsletter", "/admin/users", "/admin/themes", "/admin/settings"];
-  useEffect(() => { if (!isPublicAuthPage && !allowedAdminPaths.includes(pathname)) router.replace("/admin"); }, [pathname, router, isPublicAuthPage]);
+  useEffect(() => { if (!isPublicAuthPage && !allowedAdminPaths.includes(pathname) && !pathname.startsWith("/admin/products/")) router.replace("/admin"); }, [pathname, router, isPublicAuthPage]);
   useEffect(() => {
     if (isPublicAuthPage) { setAuthChecked(true); return; }
     let active = true;
